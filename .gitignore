@@ -31,6 +31,8 @@ models/**/*.gguf
 models/**/*.ninfer
 models/**/*.safetensors
 models/**/*.bin
+models/**/bin/
+ninfer-serve
 models/**/.env
 models/**/.env.*
 !models/**/.env*.example

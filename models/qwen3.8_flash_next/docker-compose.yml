@@ -2,8 +2,8 @@ services:
   flash-next-ninfer-v100:
     build:
       context: .
-      dockerfile: Dockerfile.ninfer-v100
-    image: ninfer-v100:1.7.2
+      dockerfile: ${DOCKERFILE:-Dockerfile.ninfer-v100-avx}
+    image: ${IMAGE_NAME:-ninfer-v100:e5-2650v2-avx}
     container_name: ${CONTAINER_NAME:-flash-next-llama-server}
     restart: unless-stopped
     ipc: host
