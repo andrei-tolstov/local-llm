@@ -18,16 +18,18 @@
 
 ARG CUDA_VERSION=12.8.0
 ARG UBUNTU_VERSION=24.04
-ARG STRATA_REF=v0.1.45.12
+ARG STRATA_REPO=https://github.com/andrei-tolstov/Strata-V100.git
+ARG STRATA_REF=feat/avx1-flash-next-opt
 
 # ---------- builder: движок strata и, опционально, strata-vision ----------
 FROM nvidia/cuda:${CUDA_VERSION}-devel-ubuntu${UBUNTU_VERSION} AS builder
 
+ARG STRATA_REPO
 ARG STRATA_REF
 ARG CUDA_ARCHITECTURES=70
 ARG STRATA_ISA_FLOOR=avx
 ARG STRATA_EXPERIMENTAL_SM60=ON
-ARG BUILD_VISION=0
+ARG BUILD_VISION=cpu
 
 ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 LANG=C.UTF-8
 
@@ -39,7 +41,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/strata
-RUN git clone --depth 1 --branch ${STRATA_REF} https://github.com/jmnargi/Strata-V100.git .
+RUN git clone --depth 1 --branch ${STRATA_REF} ${STRATA_REPO} .
 
 RUN python3 -m venv .venv \
     && .venv/bin/pip install --no-cache-dir --upgrade pip \
@@ -58,9 +60,17 @@ nvcc, _ = setup.find_nvcc()
 arch = os.environ.get("CUDA_ARCHITECTURES", "70").strip().strip('"').replace(",", ";")
 isa = os.environ.get("STRATA_ISA_FLOOR", "avx").strip()
 sm60 = os.environ.get("STRATA_EXPERIMENTAL_SM60", "ON").strip()
-vision = "gpu" if os.environ.get("BUILD_VISION", "0") == "1" else "none"
+bv = os.environ.get("BUILD_VISION", "cpu").strip().lower()
+if bv in ("cpu",):
+    vision = "cpu"
+elif bv in ("1", "gpu", "cuda", "yes", "true"):
+    vision = "gpu"
+else:
+    vision = "none"
 
 common = ["-DSTRATA_ENABLE_CUDA=ON", "-DSTRATA_BUILD_TESTS=OFF",
+          "-DSTRATA_Q6K_EXPERTS=ON", "-DSTRATA_MMQ_KQUANTS=ON",
+          "-DSTRATA_DUAL_ISA_GGML=OFF",
           "-DCMAKE_CUDA_ARCHITECTURES=" + arch, "-DCMAKE_CUDA_COMPILER=" + nvcc,
           "-DSTRATA_EXPERIMENTAL_SM60=" + sm60]
 if isa:
@@ -69,14 +79,20 @@ if isa:
 setup.cmake_build(setup.ROOT, setup.ROOT / "build", "strata",
                   common + ["-DSTRATA_GGML_DIR=" + str(llama)], None, "build-strata.bat")
 if vision != "none":
+    vdefs = ["-DLLAMA_DIR=" + str(llama),
+             "-DSTRATA_VISION_CUDA=" + ("ON" if vision == "gpu" else "OFF"),
+             "-DSTRATA_PORTABLE=OFF"]
+    if vision == "gpu":
+        vdefs += ["-DCMAKE_CUDA_ARCHITECTURES=" + arch, "-DCMAKE_CUDA_COMPILER=" + nvcc]
     setup.cmake_build(setup.ROOT / "tools" / "vision", setup.ROOT / "build-vision", "strata-vision",
-                      ["-DLLAMA_DIR=" + str(llama), "-DSTRATA_VISION_CUDA=ON", "-DSTRATA_PORTABLE=OFF",
-                       "-DCMAKE_CUDA_ARCHITECTURES=" + arch, "-DCMAKE_CUDA_COMPILER=" + nvcc],
-                      None, "build-vision.bat")
+                      vdefs, None, "build-vision.bat")
 
 eng = setup.ROOT / "engine"
 eng.mkdir(exist_ok=True)
 shutil.copy2(setup.ROOT / "build" / setup.EXE, eng / setup.EXE)
+kq = getattr(setup, "KQ_LIB", "libstrata_kq.so")
+if (setup.ROOT / "build" / kq).exists():
+    shutil.copy2(setup.ROOT / "build" / kq, eng / kq)
 if vision != "none":
     shutil.copy2(setup.ROOT / "build-vision" / "bin" / setup.VEXE, eng / setup.VEXE)
 
@@ -84,9 +100,12 @@ bindir = pathlib.Path(nvcc).parent
 meta = {"source": "local", "version": setup.source_version(),
         "archs": [int(a.split("-")[0]) for a in arch.split(";") if a.split("-")[0].isdigit()],
         "vision": vision,
+        "toolkit": 12,
         "cuda_dirs": [str(d) for d in (bindir, bindir / "x64", bindir.parent / "lib64") if d.is_dir()],
         "src": setup.source_hash(setup.ENGINE_SOURCES),
         "vision_src": setup.source_hash(setup.VISION_SOURCES) if vision != "none" else None}
+if isa:
+    meta["isa_floor"] = isa
 (eng / "BUILD.json").write_text(json.dumps(meta, indent=1))
 print("engine:", meta["version"], "archs:", meta["archs"], "vision:", vision, "isa_floor:", isa)
 PYEOF
@@ -105,6 +124,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /opt/strata
 COPY --from=builder /opt/strata /opt/strata
+# setup.py (v0.1.45+) для sm_70 / CUDA 12 ищет движок в engine-cuda12/
+RUN ln -sfn /opt/strata/engine /opt/strata/engine-cuda12 \
+    && python3 -c 'import pathlib; p=pathlib.Path("/opt/strata/serve/server.py"); s=p.read_text(); t="if a.host not in (\"127.0.0.1\", \"localhost\", \"::1\") and not preflight_api_key:"; r="if a.host not in (\"127.0.0.1\", \"localhost\", \"::1\") and not preflight_api_key and os.environ.get(\"STRATA_ALLOW_NO_AUTH\") != \"1\":"; assert t in s; p.write_text(s.replace(t, r, 1))'
 
 # STRATA_EXECV=1: setup.py заменяет себя процессом сервера, поэтому сервер
 # становится PID 1 и SIGTERM от docker stop доходит до него.

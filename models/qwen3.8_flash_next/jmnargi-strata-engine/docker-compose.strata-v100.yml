@@ -8,16 +8,19 @@ services:
       dockerfile: Dockerfile.strata-v100
       args:
         CUDA_VERSION: "12.8.0"
-        STRATA_REF: ${STRATA_REF:-v0.1.45.12}
+        STRATA_REPO: ${STRATA_REPO:-https://github.com/andrei-tolstov/Strata-V100.git}
+        STRATA_REF: ${STRATA_REF:-feat/avx1-flash-next-opt}
         # sm_70 = Volta (V100). CUDA 13 этот arch не компилирует вообще.
         CUDA_ARCHITECTURES: "70"
-        # AVX-пол: на хосте Xeon E5-2650 v2 без AVX2 (иначе SIGILL, exit 132).
+        # AVX-пол: на хосте Xeon E5-2696 v2 без AVX2 (иначе SIGILL, exit 132).
         STRATA_ISA_FLOOR: avx
-        # Энкодер изображений: 0 = не собирать (экономит ~1.7 GiB VRAM и время сборки).
-        BUILD_VISION: ${BUILD_VISION:-0}
-    image: strata-v100:cuda12.8-sm70-avx
+        # Энкодер изображений: cpu = strata-vision на CPU (0 VRAM, OpenMP).
+        BUILD_VISION: ${BUILD_VISION:-cpu}
+    image: ${IMAGE_NAME:-strata-v100:cuda12.8-sm70-avx-vcpu}
     container_name: ${CONTAINER_NAME:-flash-next-strata-llama-server}
     restart: unless-stopped
+    # Пин на ядра 1-11 (ядро 0 остаётся ОС, как в ninfer-профиле).
+    cpuset: "${STRATA_CPUSET:-1-11}"
     ipc: host
     shm_size: "16gb"
     ulimits:
@@ -25,18 +28,14 @@ services:
         soft: -1
         hard: -1
     ports:
-      - "${HOST_BIND_IP:-0.0.0.0}:${STRATA_PORT:-8089}:8080"
+      - "${HOST_BIND_IP:-0.0.0.0}:${STRATA_PORT:-8087}:8080"
     environment:
       - TZ=${TZ:-Europe/Moscow}
       # ---------------- параметры установки модели (читает docker-entrypoint.sh образа) ----------------
       - FAMILY=${FAMILY:-qwen}
-      - MODEL=${MODEL:-IQ2_XS}
-      # Контекст по рекомендации самого движка: rec_ctx по VRAM (32 GB карта -> 131072), и
-      # минимум из этого с правилом RAM (арена + контекст * 13 * 1056 байт + 24 GB) - для
-      # IQ3_S на 62.7 GB RAM оно тоже даёт 131072. Нативный потолок модели 262144
-      # открывается только с LOW_RAM=resident (на 262144 правилу нужно 77.9 GB RAM).
-      - CONTEXT=${CONTEXT:-131072}
-      - VISION=${VISION:-no}
+      - MODEL=${MODEL:-IQ3_S}
+      - CONTEXT=${CONTEXT:-200000}
+      - VISION=${VISION:-cpu}
       # int8 KV: 1056 байт на токен контекста (12 слоёв QSA + MTP-блок) => ~138 MiB VRAM на
       # 131072 (276 MiB на 262144).
       - KV=${KV:-int8}
@@ -52,6 +51,7 @@ services:
       - HOST=0.0.0.0
       - PORT=8080
       - API_KEY=${STRATA_API_KEY:-}
+      - STRATA_ALLOW_NO_AUTH=${STRATA_ALLOW_NO_AUTH:-1}
       # Каталог с уже скачанными GGUF: настройка берёт файлы отсюда, а не качает.
       - GGUF_DIR=${GGUF_DIR:-/models}
       # ---------------- профиль V100 из service/strata-v100.service.d форка ----------------

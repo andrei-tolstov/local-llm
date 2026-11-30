@@ -21,7 +21,7 @@ models:
     ttl: 0
     aliases:
       - "coder390-27b"
-      - "flash-next"
+      - "coder390"
       - "coder"
       - "qwen3.8-coder390"
     capabilities:
@@ -69,46 +69,25 @@ models:
       context: 180000
 
   flash-next:
-    name: "Qwen3.8 Flash Next MoE 125B (IQ3_S NInfer V100)"
+    name: "Qwen3.8 Flash Next MoE 125B (SC117 Abliterated IQ3_S Strata V100 + CPU Vision)"
     proxy: "http://192.168.50.38:8087"
     cmd: >
-      sh -c "docker stop coder390-llama-server efficientthink-k3-llama-server fable-llama-server qwen38-llama-server bonsai2-llama-server fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-strata-llama-server 2>/dev/null || true; exec docker start -a flash-next-llama-server"
-    cmdStop: "docker stop -t 5 flash-next-llama-server 2>/dev/null || true"
+      sh -c "docker stop coder390-llama-server efficientthink-k3-llama-server fable-llama-server qwen38-llama-server bonsai2-llama-server fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-llama-server 2>/dev/null || true; exec docker start -a flash-next-strata-llama-server"
+    cmdStop: "docker stop -t 60 flash-next-strata-llama-server 2>/dev/null || true"
     checkEndpoint: "/health"
     useModelName: "qwen3.8-flash-next"
-    ttl: 1200
+    ttl: 0
     aliases:
       - "qwen3.8-flash-next"
       - "flash-next"
       - "flash-next-iq3s"
+      - "flash-next-strata"
       - "qwen-flash"
     capabilities:
-      in: ["text"]
+      in: ["text", "image"]
       out: ["text"]
       tools: true
       context: 200000
-
-  # Тот же чекпоинт Qwen3.8-Flash-Next, но на движке jmnargi/Strata-V100
-  # (models/qwen3.8_flash_next/jmnargi-strata-engine/). Контекст выше: 262144 —
-  # нативная длина обучения, у ninfer-профиля потолок 200000.
-  flash-next-strata:
-    name: "Qwen3.8 Flash Next MoE 125B (Strata V100, IQ2_XS)"
-    proxy: "http://192.168.50.38:8089"
-    cmd: >
-      sh -c "docker stop flash-next-llama-server coder390-llama-server efficientthink-k3-llama-server fable-llama-server qwen38-llama-server bonsai2-llama-server fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server 2>/dev/null || true; exec docker start -a flash-next-strata-llama-server"
-    cmdStop: "docker stop -t 60 flash-next-strata-llama-server 2>/dev/null || true"
-    checkEndpoint: "/health"
-    useModelName: "qwen3.8-flash-next-strata"
-    ttl: 1200
-    aliases:
-      - "qwen3.8-flash-next-strata"
-      - "flash-next-strata"
-      - "flash-next-iq2xs"
-    capabilities:
-      in: ["text"]
-      out: ["text"]
-      tools: true
-      context: 131072
 
   fluxed-up:
     name: "FLUX.1 Dev Fluxed Up"
