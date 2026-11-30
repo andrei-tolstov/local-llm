@@ -1,32 +1,14 @@
-# TODO: Пересборка образа движка ninfer-v100 из форка feat/e5-2650v2-avx-support под Qwen3.8-Flash-Next
+# Задача: Отключение Vision у `flash-next`, Гибрид OCR + VLM в RAM (`vision-bridge`) и интеграция с `dsh`
 
-- [x] Создание отдельного Dockerfile (`models/qwen3.8_flash_next/Dockerfile.ninfer-v100-avx`) под форк `andrei-tolstov/ninfer-v100` (ветка `feat/e5-2650v2-avx-support`) <!-- id: 0 -->
-- [x] Конфигурация параметров сборки с `-DCMAKE_CUDA_ARCHITECTURES=70 -DNINFER_ENABLE_AVX2=OFF` для Xeon E5-2650 v2 и Tesla V100 <!-- id: 1 -->
-- [x] Обновление конфигурации docker-compose и .env в `models/qwen3.8_flash_next` с использованием нового образа (`ninfer-v100:e5-2650v2-avx`) <!-- id: 2 -->
-- [x] Сборка и упаковка образа `ninfer-v100:e5-2650v2-avx` на целевом сервере 192.168.50.38 <!-- id: 3 -->
-- [x] Проверка бинарника движка внутри нового образа (`ninfer-serve --help`, проверка отсутствия SIGILL) <!-- id: 4 -->
-- [x] Перезапуск контейнера `flash-next-llama-server` на сервере 192.168.50.38 вместо текущего образа <!-- id: 5 -->
-- [x] Верификация инференса модели Qwen3.8-Flash-Next (прямой эндпоинт 8087 и через llama-swap 8090) <!-- id: 6 -->
-- [x] Проверка сохранения сервисов `anyjev` и `vscode` в нетронутом состоянии <!-- id: 7 -->
-- [x] Коммит изменений в git и синхронизация репозитория <!-- id: 8 -->
+- [x] Отключить Vision у `flash-next` локально и на `192.168.50.38`, обновить `llama-swap/config.yaml`, пересоздать `flash-next-llama-server`
+- [x] Создать `vision-bridge/` (`Dockerfile`, `app.py`, `entrypoint.sh`, `download_vlm.sh`, `requirements.txt`) и добавить сервис в `docker-compose.yml`
+- [x] Синхронизировать на `192.168.50.38`, скачать `Qwen2.5-VL-3B-Instruct` (Q4_K_M + mmproj-F16), собрать и запустить `vision-ocr-bridge`
+- [x] Проверить `vision-ocr-bridge`: `/health`, тестовый скриншот (OCR + VLM + кэш), RAM и 0 VRAM
+- [x] Установить и настроить `@goodandready/dsh-vision-bridge` в `/root/.dsh/profiles/web`, проверить `input: [text]` у `flash-next` в `cordis.patch.yml`, перезапустить `dsh-web.service`
+- [x] Итоговая верификация и создание `walkthrough.md`
 
-## Результаты тестирования и верификации
-
-1. **Сборка образа движка из форка**:
-   - Форк: `https://github.com/andrei-tolstov/ninfer-v100` (ветка `feat/e5-2650v2-avx-support`).
-   - Флаги компиляции: `-DCMAKE_CUDA_ARCHITECTURES=70 -DNINFER_ENABLE_AVX2=OFF -DCMAKE_BUILD_TYPE=Release`.
-   - Образ собран с тегом: `ninfer-v100:e5-2650v2-avx` (версия движка `1.7.2+3743d9c2`).
-   - Отдельные Dockerfile:
-     - `Dockerfile.ninfer-v100-avx` (полная многоэтапная сборка из git репозитория).
-     - `Dockerfile.ninfer-v100-avx.local` (быстрая упаковка локально скомпилированного бинарника).
-
-2. **Запуск и тестирование на сервере 192.168.50.38**:
-   - Контейнер `flash-next-llama-server` пересоздан и успешно запущен с новым образом `ninfer-v100:e5-2650v2-avx`.
-   - Логи старта подтверждают инициализацию Volta sm_70 и работу без AVX2 инструкций (SIGILL устранен):
-     `2026-11-09 21:43:16.031 INFO build 1.7.2+3743d9c2`
-     `2026-11-09 21:43:38.713 INFO engine ready | qwen3.8-flash-next | total 22.7s | weights 4.57 GiB`
-   - Запрос на инференс через `llama-swap:8090` прошел успешно: `prompt 59 tok (13.9 tok/s), decode 20 tok (6.4 tok/s), mtp accepted 13/18 (72.2%)`.
-   - Автоматический возврат на `coder390` через `llama-swap:8090` прошел штатно (20 tok/s).
-
-3. **Сохранение статуса отключенных сервисов**:
-   - `deepseek-anyjev` и `deepseek-vscode` сохранены в состоянии `Exited` (не трогались).
+## Review / Результаты
+- `flash-next-llama-server` (без Vision, `healthy`): `weights` `3.73 GiB` (`-0.84 GiB`), `workspace` `4815 MiB` (`-1069 MiB` от утренних `5884 MiB`), **`expert cache` `20681 MiB`** (`+2617 MiB` / `+2.56 GiB` от утренних `18064 MiB`).
+- `vision-ocr-bridge` (`http://192.168.50.38:8095/v1`, `healthy`): `llama-server` CPU-only (`-march=ivybridge`, AVX1+F16C, без AVX2/BMI2) + `Qwen2.5-VL-3B-Instruct` (Q4_K_M + mmproj-f16) + `RapidOCR` (PP-OCRv4). Потребление: **`3.35 GiB` RAM**, **`0 MiB` VRAM**.
+- Контрольный тест скриншота: холодный прогон (OCR + VLM) **`8.82 с`**, повторный (SHA-256 кэш) **`0.00 с`**.
+- `dsh-web.service` (`active`, `http://192.168.50.38/`): установлен `@goodandready/dsh-vision-bridge@0.6.23`, подключён провайдер `vision-bridge` (`hybrid-ocr-vlm`), `flash-next` работает в режиме `input: [text]`.

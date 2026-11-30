@@ -367,3 +367,7 @@
   2. **Режим `--expert-residency disk` vs `--expert-prefill-buffers`**: Флаг `--expert-prefill-buffers` разрешен только при `expert-residency host`. При `disk` передача флага вызывает `ERROR --expert-prefill-buffers needs GGUF host experts`. Для режима `disk` этот флаг передавать запрещено.
   3. **Размер кэша экспертов `--expert-cache-mib`**: По умолчанию auto-размер кэша в режиме `disk` аллоцирует всего 980 MiB (196 слотов экспертов). При прогреве (warmup) слой может потребовать маршрутизацию 221 эксперта, что вызывает сбой `expert stream: one layer routes to 221 experts but the device cache holds 196`. На карте Tesla V100 32GB следует явно задавать `--expert-cache-mib 18432` (18 GiB), выделяющий ~5600 слотов экспертов и оставляющий ~4.74 GiB VRAM под KV-кэш и веса.
   4. **Безопасность `cmdStop` в `llama-swap/config.yaml`**: При остановке контейнеров всегда направлять stderr в `/dev/null` (`docker stop -t 5 <container> 2>/dev/null || true`), чтобы отсутствие или предварительная остановка контейнера не порождала ошибки в логах супервизора.
+
+## 2026-11-30: `Qwen3.8-Flash-Next` (`ninfer-v100`) Vision / VRAM
+- **Не ставить `--vision-max-merged 1024`**: при 1024 ломается обработка скриншотов; рабочий минимум/дефолт для скриншотов — **`--vision-max-merged 4096`**.
+- **Проверять исходники движка перед советом по флагам из `--help`**: `--vision-residency cpu|overlay` есть в общем `--help` `ninfer-serve`, но для `qwen4_exp` (`Qwen3.8-Flash-Next`) жёстко запрещён в `qwen4_exp_core.cpp`.

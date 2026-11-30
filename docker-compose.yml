@@ -29,68 +29,6 @@ services:
       start_period: 10s
 
   # ---------------------------------------------------------------------------
-  # Workspace-init: автоматическая настройка прав доступа для каталога workspace
-  # ---------------------------------------------------------------------------
-  workspace-init:
-    image: docker.io/library/alpine:latest
-    container_name: deepseek-workspace-init
-    restart: "no"
-    user: "0:0"
-    command: sh -c "mkdir -p /workspace /dsh /hermes && chown -R 1000:1000 /workspace /dsh /hermes && chmod 775 /workspace"
-    volumes:
-      - ${WORKSPACE_DIR:-./workspace}:/workspace
-      - ${DSH_DIR:-./data/dsh}:/dsh
-      - ${HERMES_DIR:-./data/hermes}:/hermes
-    networks:
-      - deepseek-net
-
-
-  # ---------------------------------------------------------------------------
-  # AnyJev: System 1 Decision Studio & REST API (Tacit-4B via AnyJev + llama-server)
-  # Качественные дискретные решения (choice, noul, score) с L0 дебиасингом (100% VRAM)
-  # ---------------------------------------------------------------------------
-  # anyjev:
-  #   build:
-  #     context: ./anyjev
-  #     dockerfile: Dockerfile
-  #   container_name: deepseek-anyjev
-  #   restart: unless-stopped
-  #   ports:
-  #     - "${HOST_BIND_IP:-127.0.0.1}:${LAYA_PORT:-8080}:8080"
-  #     - "${HOST_BIND_IP:-127.0.0.1}:${LAYA_MCP_PORT:-8787}:8787"
-  #   environment:
-  #     - PORT=8080
-  #     - MCP_PORT=${LAYA_MCP_PORT:-8787}
-  #     - DEVICE=${LAYA_DEVICE:-cuda}
-  #     - MODEL_PATH=/models/Tacit-4B-Q4_K_M.gguf
-  #     - CTX_SIZE=2048
-  #     - N_GPU_LAYERS=99
-  #     - LD_LIBRARY_PATH=/usr/local/lib:/usr/local/cuda/lib64
-  #     - TZ=${TZ:-Europe/Moscow}
-  #   deploy:
-  #     resources:
-  #       reservations:
-  #         devices:
-  #           - driver: nvidia
-  #             device_ids: [ '${ANYJEV_GPU_UUID:-GPU-7b86aac7-cea5-5401-ceb0-463b5df668b1}' ]
-  #             capabilities: [ gpu ]
-  #   volumes:
-  #     - ${MODELS_DIR:-./models}:/models
-  #     - ./anyjev/anyjev_server.py:/app/anyjev_server.py:ro
-  #     - ./anyjev/entrypoint.sh:/app/entrypoint.sh:ro
-  #   networks:
-  #     deepseek-net:
-  #       aliases:
-  #         - laya
-  #         - anyjev
-  #   healthcheck:
-  #     test: [ "CMD-SHELL", "curl -f http://localhost:8080/health && curl -f http://localhost:8787/health" ]
-  #     interval: 20s
-  #     timeout: 5s
-  #     retries: 3
-  #     start_period: 40s
-
-  # ---------------------------------------------------------------------------
   # Backup: автоматическое резервное копирование данных на Google Диск через rclone
   # ---------------------------------------------------------------------------
   backup:
@@ -118,6 +56,44 @@ services:
       - ./backup:/config/rclone
     networks:
       - deepseek-net
+
+  # ---------------------------------------------------------------------------
+  # Vision Bridge: гибридный сервис OCR + VLM в оперативной памяти (CPU-only, 0 VRAM)
+  # Позволяет текстовым моделям (flash-next без Vision) принимать скриншоты через dsh-vision-bridge
+  # ---------------------------------------------------------------------------
+  vision-bridge:
+    build:
+      context: ./vision-bridge
+      dockerfile: Dockerfile
+    container_name: vision-ocr-bridge
+    restart: unless-stopped
+    # Оставляем ядро 0 для ОС (как у flash-next); для OCR + VLM отдаём 11 ядер (1-11)
+    cpuset: "${VISION_BRIDGE_CPUSET:-1-11}"
+    mem_limit: ${VISION_BRIDGE_MEM_LIMIT:-8g}
+    ports:
+      - "${HOST_BIND_IP:-0.0.0.0}:${VISION_BRIDGE_PORT:-8095}:8095"
+    environment:
+      - TZ=${TZ:-Europe/Moscow}
+      - VISION_MODE=${VISION_MODE:-hybrid}
+      - VISION_BRIDGE_PORT=8095
+      - VLM_INTERNAL_PORT=18095
+      - VLM_MODEL_PATH=/models/${VISION_BRIDGE_MODEL_FILE:-Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf}
+      - VLM_MMPROJ_PATH=/models/${VISION_BRIDGE_MMPROJ_FILE:-mmproj-Qwen2.5-VL-3B-Instruct-f16.gguf}
+      - VLM_THREADS=${VISION_BRIDGE_THREADS:-11}
+      - VLM_THREADS_BATCH=${VISION_BRIDGE_THREADS_BATCH:-11}
+      - VLM_CTX=${VISION_BRIDGE_CTX:-4096}
+      - VLM_MAX_EDGE=${VISION_BRIDGE_MAX_EDGE:-1280}
+      - VLM_TIMEOUT_SEC=${VISION_BRIDGE_TIMEOUT_SEC:-120}
+    volumes:
+      - ${VISION_BRIDGE_MODELS_DIR:-/opt/models/vision_bridge}:/models:ro
+    networks:
+      - deepseek-net
+    healthcheck:
+      test: [ "CMD", "curl", "-sf", "http://127.0.0.1:8095/health" ]
+      interval: 20s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
 
 networks:
   deepseek-net:

@@ -6,6 +6,10 @@ services:
     image: ${IMAGE_NAME:-ninfer-v100:e5-2650v2-avx}
     container_name: ${CONTAINER_NAME:-flash-next-llama-server}
     restart: unless-stopped
+    # Пин на сокет CPU1 (NUMA node0, к которому подключена V100 03:00.0); ядро 0 оставлено ОС.
+    # Память контейнера не ограничиваем (cpuset.mems): node0 = 63 GiB < RSS ~81 GiB,
+    # размещение памяти по узлам делает --numa-policy движка (FLASH_NEXT_EXTRA_ARGS в .env).
+    cpuset: "${FLASH_NEXT_CPUSET:-1-11}"
     ipc: host
     shm_size: "16gb"
     ulimits:
@@ -25,7 +29,7 @@ services:
       - FLASH_NEXT_KV_CAPACITY=${FLASH_NEXT_KV_CAPACITY:-auto}
       - FLASH_NEXT_KV_DTYPE=${FLASH_NEXT_KV_DTYPE:-rk4v4}
       - FLASH_NEXT_EXPERT_RESIDENCY=${FLASH_NEXT_EXPERT_RESIDENCY:-disk}
-      - FLASH_NEXT_EXPERT_CACHE_MIB=${FLASH_NEXT_EXPERT_CACHE_MIB:-18432}
+      - FLASH_NEXT_EXPERT_CACHE_MIB=${FLASH_NEXT_EXPERT_CACHE_MIB:-auto}
       - FLASH_NEXT_NGRAM_RESIDENCY=${FLASH_NEXT_NGRAM_RESIDENCY:-disk}
       - FLASH_NEXT_EXPERT_PREFILL_BUFFERS=${FLASH_NEXT_EXPERT_PREFILL_BUFFERS:-}
       - FLASH_NEXT_EXPERT_DMA_SHARE=${FLASH_NEXT_EXPERT_DMA_SHARE:-1}
@@ -35,7 +39,7 @@ services:
       - FLASH_NEXT_SPEC_DRAFT_TOKENS=${FLASH_NEXT_SPEC_DRAFT_TOKENS:-3}
       - FLASH_NEXT_NGRAM_DRAFT_TOKENS=${FLASH_NEXT_NGRAM_DRAFT_TOKENS:-0}
       - FLASH_NEXT_PRESERVE_THINKING=${FLASH_NEXT_PRESERVE_THINKING:-true}
-      - FLASH_NEXT_ENABLE_VISION=${FLASH_NEXT_ENABLE_VISION:-true}
+      - FLASH_NEXT_ENABLE_VISION=${FLASH_NEXT_ENABLE_VISION:-false}
       - FLASH_NEXT_PENDING_TIMEOUT_MS=${FLASH_NEXT_PENDING_TIMEOUT_MS:-1200000}
       - FLASH_NEXT_EXTRA_ARGS=${FLASH_NEXT_EXTRA_ARGS:-}
     volumes:

@@ -83,7 +83,7 @@ models:
       - "flash-next-iq3s"
       - "qwen-flash"
     capabilities:
-      in: ["text", "image"]
+      in: ["text"]
       out: ["text"]
       tools: true
       context: 200000
