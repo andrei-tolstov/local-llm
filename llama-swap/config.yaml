@@ -7,7 +7,7 @@ unloadTimeout: 15
 hooks:
   on_startup:
     preload:
-      - "flash-next"
+      - "flash-next-ud-q4"
 
 models:
   flash-next:
@@ -18,7 +18,7 @@ models:
     cmdStop: "docker stop -t 60 flash-next-strata-llama-server 2>/dev/null || true"
     checkEndpoint: "/health"
     useModelName: "qwen3.8-flash-next"
-    ttl: 0
+    ttl: 1200
     aliases:
       - "qwen3.8-flash-next"
       - "flash-next"
@@ -39,12 +39,13 @@ models:
     cmdStop: "docker stop -t 60 flash-next-ud-q4-strata-llama-server 2>/dev/null || true"
     checkEndpoint: "/health"
     useModelName: "qwen3.8-flash-next-ud-q4"
-    ttl: 1200
+    ttl: 0
     aliases:
       - "qwen3.8-flash-next-ud-q4"
       - "flash-next-ud-q4"
       - "flash-next-ud-q4_k_xl"
       - "ud-q4_k_xl"
+      - "q4_k_xl"
     capabilities:
       in: ["text", "image"]
       out: ["text"]

@@ -3,7 +3,7 @@ set -e
 
 CONFIG_FILE="${LLAMA_SWAP_CONFIG:-/app/config.yaml}"
 LISTEN_ADDR="${LLAMA_SWAP_LISTEN:-0.0.0.0:8080}"
-FALLBACK_MODEL="${PRIMARY_MODEL:-coder390}"
+FALLBACK_MODEL="${PRIMARY_MODEL:-flash-next-ud-q4}"
 WATCHDOG_INTERVAL="${WATCHDOG_INTERVAL:-5}"
 
 echo "======================================================================"
@@ -28,7 +28,7 @@ cleanup() {
 }
 trap cleanup SIGTERM SIGINT
 
-# Фоновый watchdog: если ни одна модель не активна, автоматически подгружаем основную модель (coder390)
+# Фоновый watchdog: если ни одна модель не активна, автоматически подгружаем основную модель (flash-next-ud-q4)
 (
     # Даем время llama-swap на запуск и биндинг порта
     sleep 4
