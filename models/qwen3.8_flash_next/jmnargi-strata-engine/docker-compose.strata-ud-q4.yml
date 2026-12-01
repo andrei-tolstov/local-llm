@@ -1,0 +1,63 @@
+services:
+  flash-next-ud-q4-strata:
+    image: ${IMAGE_NAME:-strata-v100:cuda12.8-sm70-avx-vcpu}
+    container_name: ${CONTAINER_NAME:-flash-next-ud-q4-strata-llama-server}
+    restart: unless-stopped
+    cpuset: "${STRATA_CPUSET:-1-11}"
+    ipc: host
+    shm_size: "16gb"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "${HOST_BIND_IP:-0.0.0.0}:${STRATA_PORT:-8089}:8080"
+    environment:
+      - TZ=${TZ:-Europe/Moscow}
+      - FAMILY=${FAMILY:-unsloth}
+      - MODEL=${MODEL:-UD-Q4_K_XL}
+      - CONTEXT=${CONTEXT:-200000}
+      - VISION=${VISION:-cpu}
+      - KV=${KV:-int8}
+      - KV_STREAMING=${KV_STREAMING:-on}
+      - LOW_RAM=${LOW_RAM:-off}
+      - RESIDENT_BUDGET_GIB=${RESIDENT_BUDGET_GIB:-}
+      - GPU=${STRATA_GPU_INDEX:-0}
+      - HOST=0.0.0.0
+      - PORT=8080
+      - API_KEY=${STRATA_API_KEY:-}
+      - STRATA_ALLOW_NO_AUTH=${STRATA_ALLOW_NO_AUTH:-1}
+      - GGUF_DIR=${GGUF_DIR:-/models}
+      - STRATA_ARENA_LOCK=${STRATA_ARENA_LOCK:-0}
+      - STRATA_WATCHDOG_S=${STRATA_WATCHDOG_S:-1200}
+      - STRATA_SM70_TABLE=${STRATA_SM70_TABLE:-1}
+      - STRATA_DEQUANT_WIDE=${STRATA_DEQUANT_WIDE:-1}
+      - STRATA_PF_WMMA=${STRATA_PF_WMMA:-1}
+      - STRATA_PF_SKIP_UNROUTED=${STRATA_PF_SKIP_UNROUTED:-1}
+      - STRATA_KV_GROW=${STRATA_KV_GROW:-1}
+      - STRATA_CKPT_POOL=${STRATA_CKPT_POOL:-1}
+      - STRATA_CKPT_THREADS=${STRATA_CKPT_THREADS:-1}
+      - STRATA_PREFILL_PROMOTE=${STRATA_PREFILL_PROMOTE:-2048}
+      - STRATA_SELECT_SIMT=${STRATA_SELECT_SIMT:-1}
+      - STRATA_PREFILL_CPU_SHARE=${STRATA_PREFILL_CPU_SHARE:-0}
+      - STRATA_PREFILL_STREAM_MIN=${STRATA_PREFILL_STREAM_MIN:-6144}
+      - STRATA_PREFILL_CPU_SHARE_MAX=${STRATA_PREFILL_CPU_SHARE_MAX:-6144}
+      - STRATA_PREFILL_LOAN_EXACT=${STRATA_PREFILL_LOAN_EXACT:-1}
+      - CONFIG=${CONFIG:-}
+      - REINSTALL=${REINSTALL:-0}
+    volumes:
+      - "${STRATA_MODELS_DIR:-/opt/models/flash_next/UD-Q4_K_XL}:/models"
+      - "${STRATA_DATA_DIR:-/opt/models/flash_next/strata}:/data"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: [ "${TARGET_GPU_UUID:-GPU-733ae7cc-c1bf-3352-42d5-ba2762470325}" ]
+              capabilities: [ gpu ]
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fs http://localhost:8080/health || exit 1" ]
+      interval: 30s
+      timeout: 5s
+      retries: 20
+      start_period: 600s

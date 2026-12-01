@@ -113,13 +113,21 @@ models/qwen3.8_flash_next/
 
 ### Почему образ собирается, а не берётся готовый
 - **CUDA только 12.x**: CUDA 13 не компилирует sm_70 (Volta). Апстримный Dockerfile
- начинается с nvidia/cuda:13.0.0 — для V100 не годится.
-- **CPU без AVX2** (Xeon E5-2650 v2): готовые сборки Strata собраны под AVX2 и падают
+  начинается с nvidia/cuda:13.0.0 — для V100 не годится.
+- **CPU без AVX2** (Xeon E5-2696 v2): готовые сборки Strata собраны под AVX2 и падают
   с SIGILL (exit 132). Обязателен флаг `-DSTRATA_ISA_FLOOR=avx`.
 - **Volta-пути**: `-DSTRATA_EXPERIMENTAL_SM60=ON` включает Volta prompt-attention и
   чанковую GDN-рекурренцию; `-DCMAKE_CUDA_ARCHITECTURES=70`.
-- Драйвер 550.163.01: для CUDA 12.x хватает 525+, cuda-compat не подключается
-  (на GTX 1060 forward-compat из образов 12.8 ломается с ошибкой 804).
+- **Драйвер хоста — `QuixiAI/nvdriver` (`nvidia_rs.ko`) поверх userspace `580.178.04`**:
+  - Движок `Strata-V100` по-прежнему работает на нативном **CUDA 12.8 (`sm_70`)** без `volta-forever`.
+  - Разгон HBM2 в `nvidia_rs.ko` (`v100_hbm_ndiv=82`, `1107 MHz` V100S spec при `1290 MHz` GPC)
+    ускорил decode `IQ3_S` с `83.9–86.4` до **`90.8–93.0 tok/s`** (+5.1–8.6% к `550.163.01`, +8.4–11.0% к `877 MHz`).
+  - Контейнеры пробрасываются через **Docker CDI** (`/var/run/cdi/nvidia.yaml` + `nvdriver-nodes.service`,
+    т.к. `nvidia_rs.ko` использует `misc` major `10`). Подробности и инструкция отката:
+    [nvdriver_v100_strata_report.md](file:///c:/Users/andrei/projects/local-llm/power_and_optim/nvdriver_v100_strata_report.md).
+- **Второй профиль `UD-Q4_K_XL`**: описан в `jmnargi-strata-engine/docker-compose.strata-ud-q4.yml`
+  и `.env.strata-ud-q4.example` (порт `8089`, контейнер `flash-next-ud-q4-strata-llama-server`,
+  подключён в `llama-swap/config.yaml` под моделью `flash-next-ud-q4`).
 
 ### Контекст и память (замерено на хосте 2026-11-20)
 | Параметр | Значение |

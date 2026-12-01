@@ -10,6 +10,7 @@ services:
         CUDA_VERSION: "12.8.0"
         STRATA_REPO: ${STRATA_REPO:-https://github.com/andrei-tolstov/Strata-V100.git}
         STRATA_REF: ${STRATA_REF:-feat/avx1-flash-next-opt}
+        STRATA_COMMIT: ${STRATA_COMMIT:-head}
         # sm_70 = Volta (V100). CUDA 13 этот arch не компилирует вообще.
         CUDA_ARCHITECTURES: "70"
         # AVX-пол: на хосте Xeon E5-2696 v2 без AVX2 (иначе SIGILL, exit 132).

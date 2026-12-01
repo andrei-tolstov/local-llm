@@ -24,24 +24,26 @@ ARG STRATA_REF=feat/avx1-flash-next-opt
 # ---------- builder: движок strata и, опционально, strata-vision ----------
 FROM nvidia/cuda:${CUDA_VERSION}-devel-ubuntu${UBUNTU_VERSION} AS builder
 
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 LANG=C.UTF-8
+
+# cmake и ninja ставятся в образ явно: setup.cmake_build их ищет и падает,
+# если их нет (requirements-build.txt в .venv — запасной путь апстрима).
+RUN apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=3 update && apt-get install -y --no-install-recommends \
+        build-essential cmake ninja-build pkg-config git ca-certificates curl unzip \
+        python3 python3-pip python3-venv libatomic1 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
 ARG STRATA_REPO
 ARG STRATA_REF
+ARG STRATA_COMMIT=head
 ARG CUDA_ARCHITECTURES=70
 ARG STRATA_ISA_FLOOR=avx
 ARG STRATA_EXPERIMENTAL_SM60=ON
 ARG BUILD_VISION=cpu
 
-ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 LANG=C.UTF-8
-
-# cmake и ninja ставятся в образ явно: setup.cmake_build их ищет и падает,
-# если их нет (requirements-build.txt в .venv — запасной путь апстрима).
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential cmake ninja-build pkg-config git ca-certificates curl unzip \
-        python3 python3-pip python3-venv libatomic1 libgomp1 \
-    && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /opt/strata
-RUN git clone --depth 1 --branch ${STRATA_REF} ${STRATA_REPO} .
+RUN echo "Build ref=${STRATA_REF} commit=${STRATA_COMMIT}" \
+    && git clone --depth 1 --branch ${STRATA_REF} ${STRATA_REPO} .
 
 RUN python3 -m venv .venv \
     && .venv/bin/pip install --no-cache-dir --upgrade pip \
@@ -70,7 +72,6 @@ else:
 
 common = ["-DSTRATA_ENABLE_CUDA=ON", "-DSTRATA_BUILD_TESTS=OFF",
           "-DSTRATA_Q6K_EXPERTS=ON", "-DSTRATA_MMQ_KQUANTS=ON",
-          "-DSTRATA_DUAL_ISA_GGML=OFF",
           "-DCMAKE_CUDA_ARCHITECTURES=" + arch, "-DCMAKE_CUDA_COMPILER=" + nvcc,
           "-DSTRATA_EXPERIMENTAL_SM60=" + sm60]
 if isa:
