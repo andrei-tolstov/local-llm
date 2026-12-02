@@ -46,6 +46,7 @@
 | Автозагрузка при старте | `/etc/modules-load.d/nvdriver.conf` | `nvidia_rs` (плюс обновление `initramfs`) |
 | Инициализация узлов и CDI | `/usr/local/sbin/nvdriver-nodes.sh` ([nvdriver-nodes.sh](file:///c:/Users/andrei/projects/local-llm/scripts/nvdriver/nvdriver-nodes.sh)) | Привязка `/dev/nvidiactl`, `/dev/nvidia0`, `/dev/nvidia-uvm`, `/dev/char/195:*`; staged `/sys/module/{nvidia,nvidia_uvm}/initstate`; маска `/usr/bin/nvidia-modprobe` (`/etc/nvdriver/nvidia-modprobe.mask`); генерация `/var/run/cdi/nvidia.yaml` |
 | Systemd-сервис | `/etc/systemd/system/nvdriver-nodes.service` ([nvdriver-nodes.service](file:///c:/Users/andrei/projects/local-llm/scripts/nvdriver/nvdriver-nodes.service)) | Стартует после `systemd-modules-load.service` и до `docker.service`, `containerd.service`, `v100-fancontrol.service` |
+| Маскировка штатного CDI-refresh | `nvidia-cdi-refresh.{service,path}` → `/dev/null` | Замаскированы (`systemctl mask`), чтобы триггер `nvidia-container-toolkit` не перезаписывал `/var/run/cdi/nvidia.yaml` при старте без патчей `/sys/module` и `/dev/char/195:*` |
 | Docker GPU runtime | `/etc/nvidia-container-runtime/config.toml` | `mode = "cdi"`, `load-kmods = false` (бэкап оригинала: `config.toml.bak`) |
 
 ### Почему для Docker используется режим CDI
@@ -70,8 +71,10 @@
 docker stop flash-next-strata-llama-server flash-next-ud-q4-strata-llama-server 2>/dev/null || true
 systemctl stop v100-fancontrol.service
 
-# 2. Отключить автозагрузку nvdriver и вернуть config.toml
+# 2. Отключить автозагрузку nvdriver и вернуть config.toml + штатный CDI-refresh
 systemctl disable --now nvdriver-nodes.service
+systemctl unmask nvidia-cdi-refresh.path nvidia-cdi-refresh.service
+systemctl enable --now nvidia-cdi-refresh.path
 rm -f /etc/modprobe.d/nvdriver.conf /etc/modules-load.d/nvdriver.conf
 cp /etc/nvidia-container-runtime/config.toml.bak /etc/nvidia-container-runtime/config.toml
 update-initramfs -u -k "$(uname -r)"
