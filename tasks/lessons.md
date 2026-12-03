@@ -378,3 +378,7 @@
 ## 2026-11-30: `Qwen3.8-Flash-Next` (`ninfer-v100`) Vision / VRAM
 - **Не ставить `--vision-max-merged 1024`**: при 1024 ломается обработка скриншотов; рабочий минимум/дефолт для скриншотов — **`--vision-max-merged 4096`**.
 - **Проверять исходники движка перед советом по флагам из `--help`**: `--vision-residency cpu|overlay` есть в общем `--help` `ninfer-serve`, но для `qwen4_exp` (`Qwen3.8-Flash-Next`) жёстко запрещён в `qwen4_exp_core.cpp`.
+
+## 2026-12-02: `Strata-V100` (`Qwen3.8-Flash-Next`) — `STRATA_ROUTE_TAIL_SKIP=0` по умолчанию
+- **Проблема**: на CUDA-сборках Strata по умолчанию включён `STRATA_ROUTE_TAIL_SKIP=7` (при доле кэшированных в VRAM экспертов `< 90%`, что всегда выполняется на V100 32GB для `IQ3_S` и `UD-Q4_K_XL`), из-за чего движок пропускает хвостовые промахи маршрутизации и искажает вывод модели. При этом `setup.py` прописывает `"STRATA_ROUTE_TAIL_SKIP": "0"` только для `unsloth`, но не для `qwen` (`IQ3_S`).
+- **Правило**: `STRATA_ROUTE_TAIL_SKIP=0` должен быть установлен по умолчанию `= 0` во всех конфигах движка Strata (`Dockerfile.strata-v100` `ENV`, `docker-compose.strata-*.yml`, `.env*` и `"env"` в `/data/config/strata-*.json`).

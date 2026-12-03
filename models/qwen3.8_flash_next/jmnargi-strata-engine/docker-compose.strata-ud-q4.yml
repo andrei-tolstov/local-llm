@@ -43,6 +43,8 @@ services:
       - STRATA_PREFILL_STREAM_MIN=${STRATA_PREFILL_STREAM_MIN:-6144}
       - STRATA_PREFILL_CPU_SHARE_MAX=${STRATA_PREFILL_CPU_SHARE_MAX:-6144}
       - STRATA_PREFILL_LOAN_EXACT=${STRATA_PREFILL_LOAN_EXACT:-1}
+      # По умолчанию на CUDA в Strata включён tail skip (=7), что искажает маршрутизацию; всегда держать 0.
+      - STRATA_ROUTE_TAIL_SKIP=${STRATA_ROUTE_TAIL_SKIP:-0}
       - CONFIG=${CONFIG:-}
       - REINSTALL=${REINSTALL:-0}
     volumes:

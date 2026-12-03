@@ -78,10 +78,14 @@ services:
       - STRATA_PREFILL_STREAM_MIN=${STRATA_PREFILL_STREAM_MIN:-6144}
       - STRATA_PREFILL_CPU_SHARE_MAX=${STRATA_PREFILL_CPU_SHARE_MAX:-6144}
       - STRATA_PREFILL_LOAN_EXACT=${STRATA_PREFILL_LOAN_EXACT:-1}
+      - STRATA_PF_WMMA_LEAN=${STRATA_PF_WMMA_LEAN:-1}
+      - STRATA_EMB_REUSE_ACCOUNT=${STRATA_EMB_REUSE_ACCOUNT:-1}
+      - STRATA_POOL_DEP=${STRATA_POOL_DEP:-1}
+      # По умолчанию на CUDA в Strata включён tail skip (=7), что искажает маршрутизацию; всегда держать 0.
+      - STRATA_ROUTE_TAIL_SKIP=${STRATA_ROUTE_TAIL_SKIP:-0}
       # Опции форка, меняющие ответы модели (на паре V100 включены) — здесь выключены:
       # - STRATA_ROUTE_RESIDENT=1
       # - STRATA_VERIFY_ECAP=16
-      # - STRATA_PF_WMMA_LEAN=1
       # ---------------- выбор конфига установки ----------------
       # Доп. аргументы движка задаются не здесь: docker-entrypoint.sh их не читает,
       # они живут в engine_args внутри /data/config/strata-<model>.json.

@@ -128,6 +128,7 @@ models/qwen3.8_flash_next/
 - **Второй профиль `UD-Q4_K_XL`**: описан в `jmnargi-strata-engine/docker-compose.strata-ud-q4.yml`
   и `.env.strata-ud-q4.example` (порт `8089`, контейнер `flash-next-ud-q4-strata-llama-server`,
   подключён в `llama-swap/config.yaml` под моделью `flash-next-ud-q4`).
+- **Обязательно `STRATA_ROUTE_TAIL_SKIP=0` по умолчанию**: на CUDA в `Strata-V100` по умолчанию включён `STRATA_ROUTE_TAIL_SKIP=7` (при кэше экспертов в VRAM `< 90%`, т.е. и на `IQ3_S` ~52%, и на `UD-Q4_K_XL` ~34%), что пропускает хвостовых промахнувшихся экспертов и искажает ответы модели. При этом `setup.py` ставит `"STRATA_ROUTE_TAIL_SKIP": "0"` только для `unsloth` (`UD-Q4_K_XL`), но не для `qwen` (`IQ3_S`). Поэтому `STRATA_ROUTE_TAIL_SKIP=0` должен быть явно задан по умолчанию во всех конфигах движка (`Dockerfile.strata-v100`, `docker-compose.strata-*.yml`, `.env*` и в секции `"env"` файлов `/data/config/strata-*.json`).
 
 ### Контекст и память (замерено на хосте 2026-11-20)
 | Параметр | Значение |
