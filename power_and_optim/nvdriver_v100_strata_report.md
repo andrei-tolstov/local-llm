@@ -39,7 +39,7 @@
 
 | Компонент | Путь на хосте | Назначение |
 |---|---|---|
-| Исходники / сборка `nvdriver` | `/opt/nvdriver`, `/usr/src/nvdriver-0.1.0` | `QuixiAI/nvdriver` (`rustc 1.100.0`, target `x86_64-unknown-none`, DKMS `nvdriver/0.1.0`) |
+| Исходники / сборка `nvdriver` | `/opt/nvdriver`, `/usr/src/nvdriver-0.2.0` | `QuixiAI/nvdriver` `v0.2.0` (`37d716a`, `rustc 1.100.0`, target `x86_64-unknown-none`, DKMS `nvdriver/0.2.0`); поддерживает `nvidia-smi -pl 250` |
 | Модуль ядра | `/lib/modules/6.12.107+deb13-amd64/updates/nvdriver/nvidia_rs.ko` | Основной драйвер GPU (встроенный UVM) |
 | Прошивка GV100 | `/lib/firmware/nvidia-rs/580.178.04/gv100.fw` | Обязательный контейнер микрокода (извлечён из `nv-kernel.o_binary` `580.178.04`) |
 | Настройки `modprobe` | `/etc/modprobe.d/nvdriver.conf` ([nvdriver.conf](file:///c:/Users/andrei/projects/local-llm/scripts/nvdriver/nvdriver.conf)) | `pci_target=0000:04:00.0 runtime_engines=1 live_pci_irq=1 driver_version=580.178.04 v100_hbm_ndiv=82`; blacklist и stub для стоковых `nvidia*`; modalias `0x10de:0x1db6` → `nvidia_rs` |
