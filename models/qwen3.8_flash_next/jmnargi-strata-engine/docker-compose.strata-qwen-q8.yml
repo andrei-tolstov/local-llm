@@ -49,6 +49,10 @@ services:
       - STRATA_POOL_DEP=${STRATA_POOL_DEP:-1}
       # По умолчанию на CUDA в Strata включён tail skip (=7), что искажает маршрутизацию; всегда держать 0.
       - STRATA_ROUTE_TAIL_SKIP=${STRATA_ROUTE_TAIL_SKIP:-0}
+      # Опциональный Looped Qwen3.8-Flash-Next адаптер (--loop-adapter). Пусто = выключено (T=1).
+      - STRATA_LOOP_ADAPTER=${STRATA_LOOP_ADAPTER:-}
+      - STRATA_LOOP_PASSES=${STRATA_LOOP_PASSES:-}
+      - STRATA_LOOP_CD_OMEGA=${STRATA_LOOP_CD_OMEGA:-}
       - STRATA_RESIDENT_HEADROOM_GIB=${STRATA_RESIDENT_HEADROOM_GIB:-10}
       - CONFIG=${CONFIG:-/data/config/strata-qwen-q8.json}
       - REINSTALL=${REINSTALL:-0}
@@ -57,6 +61,7 @@ services:
       - "${STRATA_MODELS_DIR:-/opt/models/flash_next/qwen-q8}:/models"
       - "/opt/models/flash_next/gguf/mmproj-Qwen3.8-Flash-Next-BF16.gguf:/models/mmproj-Qwen3.8-Flash-Next-BF16.gguf:ro"
       - "${STRATA_DATA_DIR:-/opt/models/flash_next/strata}:/data"
+      - "${STRATA_LOOP_DIR:-/opt/models/flash_next/looped-adapter}:/loop-adapter:ro"
     deploy:
       resources:
         reservations:

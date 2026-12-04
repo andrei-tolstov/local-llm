@@ -1,17 +1,21 @@
-# Отчёт по пилотному тестированию и закреплению QuixiAI/nvdriver на 192.168.50.38
+# План задач: Loop Adapter (`--loop-adapter`) для `Strata-V100` и `Qwen3.8-Flash-Next`
 
-- [x] Шаг 0: Снять baseline-замеры на текущем стеке (`550.163.01` + `CUDA 12.8`)
-- [x] Шаг 1: Установить Rust `1.100.0` (`x86_64-unknown-none`), склонировать `QuixiAI/nvdriver` в `/opt/nvdriver` и собрать `nvidia_rs.ko` под ядро `6.12.107+deb13-amd64`
-- [x] Шаг 1.5: Скачать `580.178.04`, извлечь и установить `/lib/firmware/nvidia-rs/580.178.04/gv100.fw`
-- [x] Шаг 2A: Обновить драйвер хоста с `550.163.01` до официального `580.178.04`
-- [x] Шаг 2B: Обратимо переключиться на `nvidia_rs.ko`, настроить staged `/sys/module`, маску `nvidia-modprobe` и Docker CDI (`/var/run/cdi/nvidia.yaml`)
-- [x] Шаг 3: Провести A/B-тест `Qwen3.8-Flash-Next` на `Strata-V100` (`CUDA 12.8`)
-- [x] Шаг 4: Закрепить `nvidia_rs.ko` на постоянной основе (`modprobe`, `modules-load`, DKMS `nvdriver/0.1.0`, `initramfs`, `nvdriver-nodes.service`, пересоздать второй контейнер `flash-next-ud-q4-strata-llama-server` под CDI), задокументировать и запушить в git
-
-## Сводка замеров (`Qwen3.8-Flash-Next` IQ3_S, контекст 200 000, `Strata-V100` CUDA 12.8)
-
-| Сценарий / Конфигурация | Частоты SM / HBM2 | Prefill (~6350 tok) | Decode (fresh ~512 tok) | Decode (cached 256 tok) | Expert cache hit | Max GPU / HBM2 | Max Power | Xid / Ошибки |
-|---|---|---:|---:|---:|---:|---:|---:|---|
-| **Baseline** (`550.163.01`) | `1380 / 877 MHz` | `1784.4 – 1814.2 tok/s` | `86.4 tok/s` (холодн. `76.8`) | `83.9 tok/s` | `98.0–99.1%` | `48 °C / 46 °C` | `211.5 W` | `0` |
-| **`nvdriver` Прогон A** (`v100_hbm_ndiv=0`) | `1290 / 877 MHz` | `1687.2 – 1710.9 tok/s` | `83.8 tok/s` (холодн. `77.4`) | `84.9 tok/s` | `98.0–99.0%` | `46 °C / 46 °C` | `225.5 W` | `0` |
-| **`nvdriver` Прогон B** (`v100_hbm_ndiv=82`) | `1290 / 1107 MHz` | `1772.6 – 1833.4 tok/s` | **`90.8 – 93.0 tok/s`** | **`91.0 – 91.1 tok/s`** | `98.6–99.7%` | `48 °C / 48 °C` | `228.5 W` | `0` |
+- [x] Синхронизировать локальный репозиторий (`git pull`) и проверить живые конфиги `IQ3_S` / `Q8_0` на `192.168.50.38`
+- [x] Клонировать `andrei-tolstov/Strata-V100` (`feat/avx1-flash-next-opt`), создать ветку `feat/avx1-loop-adapter`
+- [x] Портировать Вариант A (Single-GPU Core + cuBLAS Prefill) из `alesha-pro/Strata` (`a264c208` + cuBLAS из `0ae912ba`) в `Strata-V100`:
+  - [x] `include/strata/kernels/loop_adapter.hpp` и `src/kernels/cuda/loop_adapter.cu`
+  - [x] `CMakeLists.txt` (`loop_adapter.cu` + `${_strata_gpu_blas_target}`)
+  - [x] `include/strata/kernels/shared_expert.hpp` и `src/kernels/cuda/shared_expert.cu`
+  - [x] `src/core/session.cpp` и `src/core/conversation_state.cpp`
+  - [x] `include/strata/core/verify.hpp` и `src/core/verify.cpp`
+  - [x] `include/strata/prefill/prefill.hpp` и `src/prefill/prefill.cpp` (вкл. фикс `routing_ready < en.sidx` в `threaded_issue` при `stream_all`)
+  - [x] `src/program/generate.cpp` и `serve/server.py` (поддержка `STRATA_LOOP_ADAPTER`, `STRATA_LOOP_PASSES`, `STRATA_LOOP_CD_OMEGA`)
+- [x] Запушить `feat/avx1-loop-adapter` в `andrei-tolstov/Strata-V100` (`19bdc13c0ef7217561a440b6eee0fc5e68e1556f`)
+- [x] Скачать `ckpt_final.safetensors` и `ckpt_final.json` в `/opt/models/flash_next/looped-adapter/` на `192.168.50.38`
+- [x] Обновить `Dockerfile.strata-v100`, `docker-compose.strata-v100.yml`, `docker-compose.strata-qwen-q8.yml`, создать `docker-compose.strata-v100-loop.yml` (`8092`) и `docker-compose.strata-qwen-q8-loop.yml` (`8093`), добавить профили в `llama-swap/config.yaml` и сделать `flash-next-loop` (`IQ3_S`, `T=2`) профилем по умолчанию (`preload`, `PRIMARY_MODEL=flash-next-loop`)
+- [x] Собрать образ `strata-v100:cuda12.8-sm70-avx-vcpu` (`sm_70` + `AVX1`, `vision: cpu`) и пересоздать все 4 контейнера на `192.168.50.38`
+- [x] Провести верификацию через `http://192.168.50.38:8090/v1`:
+  - [x] `flash-next-loop` (`IQ3_S`, `T=2`, порт `8092`, default): короткий префилл (`63` ток, `6.11s`, `52.4 tok/s`), длинный префилл (`9068` ток `>= STRATA_PREFILL_STREAM_MIN=6144`, `11.58s`, `51.2 tok/s`, `200 OK`), multi-turn (`88` ток, `3.21s`, `62.2 tok/s`)
+  - [x] `flash-next-q8-loop` (`Q8_0`, `T=2`, порт `8093`): холодное переключение, `200 OK` (`148.81s`, `14.5 tok/s`, `4734` экспертов в VRAM / `23.02 GiB`), `/health` `200`
+  - [x] `flash-next` (`IQ3_S`, `T=1` регрессия, порт `8087`): переключение, `200 OK` (`63.68s`), `/health` `200`
+  - [x] Возврат на `flash-next-loop` по умолчанию (`45.61s`, `/health` `200`)

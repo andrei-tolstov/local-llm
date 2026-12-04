@@ -14,7 +14,7 @@ services:
       - TZ=${TZ:-Europe/Moscow}
       - LLAMA_SWAP_CONFIG=/app/config.yaml
       - LLAMA_SWAP_LISTEN=0.0.0.0:8080
-      - PRIMARY_MODEL=${PRIMARY_MODEL:-flash-next-ud-q4}
+      - PRIMARY_MODEL=${PRIMARY_MODEL:-flash-next-loop}
       - WATCHDOG_INTERVAL=${WATCHDOG_INTERVAL:-5}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

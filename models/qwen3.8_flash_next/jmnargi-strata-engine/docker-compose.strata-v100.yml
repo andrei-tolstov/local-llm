@@ -9,7 +9,7 @@ services:
       args:
         CUDA_VERSION: "12.8.0"
         STRATA_REPO: ${STRATA_REPO:-https://github.com/andrei-tolstov/Strata-V100.git}
-        STRATA_REF: ${STRATA_REF:-feat/avx1-flash-next-opt}
+        STRATA_REF: ${STRATA_REF:-feat/avx1-loop-adapter}
         STRATA_COMMIT: ${STRATA_COMMIT:-head}
         # sm_70 = Volta (V100). CUDA 13 этот arch не компилирует вообще.
         CUDA_ARCHITECTURES: "70"
@@ -20,6 +20,7 @@ services:
     image: ${IMAGE_NAME:-strata-v100:cuda12.8-sm70-avx-vcpu}
     container_name: ${CONTAINER_NAME:-flash-next-strata-llama-server}
     restart: unless-stopped
+    entrypoint: ["/usr/local/bin/entrypoint-ephemeral-cache.sh"]
     # Пин на ядра 1-11 (ядро 0 остаётся ОС, как в ninfer-профиле).
     cpuset: "${STRATA_CPUSET:-1-11}"
     ipc: host
@@ -31,6 +32,7 @@ services:
     ports:
       - "${HOST_BIND_IP:-0.0.0.0}:${STRATA_PORT:-8087}:8080"
     environment:
+      - CONV_CACHE_DIR=${CONV_CACHE_DIR:-/data/conv-cache}
       - TZ=${TZ:-Europe/Moscow}
       # ---------------- параметры установки модели (читает docker-entrypoint.sh образа) ----------------
       - FAMILY=${FAMILY:-qwen}
@@ -83,6 +85,10 @@ services:
       - STRATA_POOL_DEP=${STRATA_POOL_DEP:-1}
       # По умолчанию на CUDA в Strata включён tail skip (=7), что искажает маршрутизацию; всегда держать 0.
       - STRATA_ROUTE_TAIL_SKIP=${STRATA_ROUTE_TAIL_SKIP:-0}
+      # Опциональный Looped Qwen3.8-Flash-Next адаптер (--loop-adapter). Пусто = выключено (T=1).
+      - STRATA_LOOP_ADAPTER=${STRATA_LOOP_ADAPTER:-}
+      - STRATA_LOOP_PASSES=${STRATA_LOOP_PASSES:-}
+      - STRATA_LOOP_CD_OMEGA=${STRATA_LOOP_CD_OMEGA:-}
       # Опции форка, меняющие ответы модели (на паре V100 включены) — здесь выключены:
       # - STRATA_ROUTE_RESIDENT=1
       # - STRATA_VERIFY_ECAP=16
@@ -94,10 +100,13 @@ services:
       # REINSTALL=1 пересобирает установку модели (смена контекста, KV, пакета).
       - REINSTALL=${REINSTALL:-0}
     volumes:
+      - "./entrypoint-ephemeral-cache.sh:/usr/local/bin/entrypoint-ephemeral-cache.sh:ro"
       # GGUF-файлы модели (нужны на настройку и как файловый слой экспертов)
       - "${STRATA_MODELS_DIR:-/opt/models/flash_next/gguf}:/models"
       # пакет Strata, MTP-слой, конфиг strata-<model>.json, кэш разговоров
       - "${STRATA_DATA_DIR:-/opt/models/flash_next/strata}:/data"
+      # Looped адаптер (ckpt_final.safetensors)
+      - "${STRATA_LOOP_DIR:-/opt/models/flash_next/looped-adapter}:/loop-adapter:ro"
     deploy:
       resources:
         reservations:
