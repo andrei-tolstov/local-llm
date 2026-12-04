@@ -11,6 +11,9 @@ services:
       memlock:
         soft: -1
         hard: -1
+      core:
+        soft: 0
+        hard: 0
     ports:
       - "${HOST_BIND_IP:-0.0.0.0}:${STRATA_PORT:-8089}:8080"
     environment:
