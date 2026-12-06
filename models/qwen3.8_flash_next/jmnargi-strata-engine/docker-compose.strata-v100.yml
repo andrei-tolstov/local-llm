@@ -103,8 +103,8 @@ services:
       - REINSTALL=${REINSTALL:-0}
     volumes:
       - "./entrypoint-ephemeral-cache.sh:/usr/local/bin/entrypoint-ephemeral-cache.sh:ro"
-      # Конфиги движка из репозитория (источник правды)
-      - "./config:/repo-config:ro"
+      # Конфиги движка из репозитория (источник правды; без :ro т.к. setup.py делает touch() для mtime)
+      - "./config:/repo-config"
       # GGUF-файлы модели (нужны на настройку и как файловый слой экспертов)
       - "${STRATA_MODELS_DIR:-/opt/models/flash_next/gguf}:/models"
       # пакет Strata, MTP-слой, конфиг strata-<model>.json, кэш разговоров

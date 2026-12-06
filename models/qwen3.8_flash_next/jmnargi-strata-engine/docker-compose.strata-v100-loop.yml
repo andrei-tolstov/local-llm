@@ -62,7 +62,7 @@ services:
       - REINSTALL=${REINSTALL:-0}
     volumes:
       - "./entrypoint-ephemeral-cache.sh:/usr/local/bin/entrypoint-ephemeral-cache.sh:ro"
-      - "./config:/repo-config:ro"
+      - "./config:/repo-config"
       - "${STRATA_MODELS_DIR:-/opt/models/flash_next/gguf}:/models"
       - "${STRATA_DATA_DIR:-/opt/models/flash_next/strata}:/data"
       - "${STRATA_LOOP_DIR:-/opt/models/flash_next/looped-adapter}:/loop-adapter:ro"
