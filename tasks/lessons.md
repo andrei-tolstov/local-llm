@@ -381,4 +381,8 @@
 
 ## 2026-12-02: `Strata-V100` (`Qwen3.8-Flash-Next`) — `STRATA_ROUTE_TAIL_SKIP=0` по умолчанию
 - **Проблема**: на CUDA-сборках Strata по умолчанию включён `STRATA_ROUTE_TAIL_SKIP=7` (при доле кэшированных в VRAM экспертов `< 90%`, что всегда выполняется на V100 32GB для `IQ3_S` и `UD-Q4_K_XL`), из-за чего движок пропускает хвостовые промахи маршрутизации и искажает вывод модели. При этом `setup.py` прописывает `"STRATA_ROUTE_TAIL_SKIP": "0"` только для `unsloth`, но не для `qwen` (`IQ3_S`).
-- **Правило**: `STRATA_ROUTE_TAIL_SKIP=0` должен быть установлен по умолчанию `= 0` во всех конфигах движка Strata (`Dockerfile.strata-v100` `ENV`, `docker-compose.strata-*.yml`, `.env*` и `"env"` в `/data/config/strata-*.json`).
+- **Правило**: `STRATA_ROUTE_TAIL_SKIP=0` должен быть установлен по умолчанию `= 0` во всех конфигах движка Strata (`Dockerfile.strata-v100` `ENV`, `docker-compose.strata-*.yml`, `.env*` и `"env"` в `jmnargi-strata-engine/config/strata-*.json`).
+
+## 2026-12-06: Приоритет версии из репозитория (Source of Truth)
+- **Проблема**: правки файлов запуска моделей и runtime-конфигов (`/opt/models/flash_next/...`, compose/скрипты) напрямую на сервере приводят к дрейфу между сервером и git-репозиторием.
+- **Правило**: приоритетно использовать и запускать в работу именно версию из репозитория — это касается всех файлов запуска моделей и конфигов (`docker-compose*.yml`, `Dockerfile*`, `entrypoint*.sh`, `llama-swap/config.yaml`, `./config:/repo-config:ro` + `CONFIG=/repo-config/strata-*.json`). Если для тестов применяются временные настройки, после тестов для постоянного запуска их обязательно нужно синхронизировать с репозиторием и запускать именно версию из репозитория.

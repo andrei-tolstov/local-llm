@@ -58,10 +58,11 @@ services:
       - STRATA_LOOP_ADAPTER=${STRATA_LOOP_ADAPTER:-/loop-adapter/ckpt_final.safetensors}
       - STRATA_LOOP_PASSES=${STRATA_LOOP_PASSES:-2}
       - STRATA_LOOP_CD_OMEGA=${STRATA_LOOP_CD_OMEGA:-}
-      - CONFIG=${CONFIG:-}
+      - CONFIG=${CONFIG:-/repo-config/strata-iq3_s.json}
       - REINSTALL=${REINSTALL:-0}
     volumes:
       - "./entrypoint-ephemeral-cache.sh:/usr/local/bin/entrypoint-ephemeral-cache.sh:ro"
+      - "./config:/repo-config:ro"
       - "${STRATA_MODELS_DIR:-/opt/models/flash_next/gguf}:/models"
       - "${STRATA_DATA_DIR:-/opt/models/flash_next/strata}:/data"
       - "${STRATA_LOOP_DIR:-/opt/models/flash_next/looped-adapter}:/loop-adapter:ro"

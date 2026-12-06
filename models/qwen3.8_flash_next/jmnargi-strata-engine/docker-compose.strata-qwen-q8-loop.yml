@@ -58,10 +58,11 @@ services:
       - STRATA_LOOP_ADAPTER=${STRATA_LOOP_ADAPTER:-/loop-adapter/ckpt_final.safetensors}
       - STRATA_LOOP_PASSES=${STRATA_LOOP_PASSES:-2}
       - STRATA_LOOP_CD_OMEGA=${STRATA_LOOP_CD_OMEGA:-}
-      - CONFIG=${CONFIG:-/data/config/strata-qwen-q8.json}
+      - CONFIG=${CONFIG:-/repo-config/strata-qwen-q8.json}
       - REINSTALL=${REINSTALL:-0}
     volumes:
       - "./entrypoint-ephemeral-cache.sh:/usr/local/bin/entrypoint-ephemeral-cache.sh:ro"
+      - "./config:/repo-config:ro"
       - "${STRATA_MODELS_DIR:-/opt/models/flash_next/qwen-q8}:/models"
       - "/opt/models/flash_next/gguf/mmproj-Qwen3.8-Flash-Next-BF16.gguf:/models/mmproj-Qwen3.8-Flash-Next-BF16.gguf:ro"
       - "${STRATA_DATA_DIR:-/opt/models/flash_next/strata}:/data"

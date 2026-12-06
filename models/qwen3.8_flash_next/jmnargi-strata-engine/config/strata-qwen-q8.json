@@ -17,7 +17,7 @@
   "auto",
   "--resident-experts",
   "--prefill",
-  "auto",
+  "auto:32768",
   "--spec",
   "4",
   "--spec-min-p",

@@ -96,14 +96,15 @@ services:
       # - STRATA_ROUTE_RESIDENT=1
       # - STRATA_VERIFY_ECAP=16
       # ---------------- выбор конфига установки ----------------
-      # Доп. аргументы движка задаются не здесь: docker-entrypoint.sh их не читает,
-      # они живут в engine_args внутри /data/config/strata-<model>.json.
-      # CONFIG задать, чтобы стартовать другой сохранённый конфиг.
-      - CONFIG=${CONFIG:-}
+      # Приоритетно используется конфиг из репозитория (./config -> /repo-config:ro).
+      # CONFIG можно временно переопределить для тестов; для постоянной работы синхронизировать в ./config.
+      - CONFIG=${CONFIG:-/repo-config/strata-iq3_s.json}
       # REINSTALL=1 пересобирает установку модели (смена контекста, KV, пакета).
       - REINSTALL=${REINSTALL:-0}
     volumes:
       - "./entrypoint-ephemeral-cache.sh:/usr/local/bin/entrypoint-ephemeral-cache.sh:ro"
+      # Конфиги движка из репозитория (источник правды)
+      - "./config:/repo-config:ro"
       # GGUF-файлы модели (нужны на настройку и как файловый слой экспертов)
       - "${STRATA_MODELS_DIR:-/opt/models/flash_next/gguf}:/models"
       # пакет Strata, MTP-слой, конфиг strata-<model>.json, кэш разговоров
