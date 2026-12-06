@@ -52,7 +52,8 @@ RUN python3 -m venv .venv \
 
 # Сборка повторяет апстримный Dockerfile (тот же setup.cmake_build и BUILD.json,
 # чтобы setup.py признал движок своим и не перекомпилировал его при старте),
-# но с флагами Volta и AVX-пола.
+# но с флагами Volta, AVX-пола и опциональной геометрией (flash_next / q4_lite).
+ARG STRATA_GEOMETRY=flash_next
 RUN .venv/bin/python - <<'PYEOF'
 import json, os, pathlib, shutil
 import setup
@@ -62,6 +63,7 @@ nvcc, _ = setup.find_nvcc()
 arch = os.environ.get("CUDA_ARCHITECTURES", "70").strip().strip('"').replace(",", ";")
 isa = os.environ.get("STRATA_ISA_FLOOR", "avx").strip()
 sm60 = os.environ.get("STRATA_EXPERIMENTAL_SM60", "ON").strip()
+geom = os.environ.get("STRATA_GEOMETRY", "flash_next").strip()
 bv = os.environ.get("BUILD_VISION", "cpu").strip().lower()
 if bv in ("cpu",):
     vision = "cpu"
@@ -76,6 +78,8 @@ common = ["-DSTRATA_ENABLE_CUDA=ON", "-DSTRATA_BUILD_TESTS=OFF",
           "-DSTRATA_EXPERIMENTAL_SM60=" + sm60]
 if isa:
     common.append("-DSTRATA_ISA_FLOOR=" + isa)
+if geom and geom != "flash_next":
+    common.append("-DSTRATA_GEOMETRY=" + geom)
 
 setup.cmake_build(setup.ROOT, setup.ROOT / "build", "strata",
                   common + ["-DSTRATA_GGML_DIR=" + str(llama)], None, "build-strata.bat")
@@ -107,8 +111,10 @@ meta = {"source": "local", "version": setup.source_version(),
         "vision_src": setup.source_hash(setup.VISION_SOURCES) if vision != "none" else None}
 if isa:
     meta["isa_floor"] = isa
+if geom:
+    meta["geometry"] = geom
 (eng / "BUILD.json").write_text(json.dumps(meta, indent=1))
-print("engine:", meta["version"], "archs:", meta["archs"], "vision:", vision, "isa_floor:", isa)
+print("engine:", meta["version"], "archs:", meta["archs"], "vision:", vision, "isa_floor:", isa, "geometry:", geom)
 PYEOF
 
 # cmake-деревья нужны только на сборке

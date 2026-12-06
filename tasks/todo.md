@@ -1,21 +1,13 @@
-# План задач: Loop Adapter (`--loop-adapter`) для `Strata-V100` и `Qwen3.8-Flash-Next`
+# План: Strata-V100 v0.1.45.15 + Qwen4-35B-A3B Q8 вместо IQ3_S
 
-- [x] Синхронизировать локальный репозиторий (`git pull`) и проверить живые конфиги `IQ3_S` / `Q8_0` на `192.168.50.38`
-- [x] Клонировать `andrei-tolstov/Strata-V100` (`feat/avx1-flash-next-opt`), создать ветку `feat/avx1-loop-adapter`
-- [x] Портировать Вариант A (Single-GPU Core + cuBLAS Prefill) из `alesha-pro/Strata` (`a264c208` + cuBLAS из `0ae912ba`) в `Strata-V100`:
-  - [x] `include/strata/kernels/loop_adapter.hpp` и `src/kernels/cuda/loop_adapter.cu`
-  - [x] `CMakeLists.txt` (`loop_adapter.cu` + `${_strata_gpu_blas_target}`)
-  - [x] `include/strata/kernels/shared_expert.hpp` и `src/kernels/cuda/shared_expert.cu`
-  - [x] `src/core/session.cpp` и `src/core/conversation_state.cpp`
-  - [x] `include/strata/core/verify.hpp` и `src/core/verify.cpp`
-  - [x] `include/strata/prefill/prefill.hpp` и `src/prefill/prefill.cpp` (вкл. фикс `routing_ready < en.sidx` в `threaded_issue` при `stream_all`)
-  - [x] `src/program/generate.cpp` и `serve/server.py` (поддержка `STRATA_LOOP_ADAPTER`, `STRATA_LOOP_PASSES`, `STRATA_LOOP_CD_OMEGA`)
-- [x] Запушить `feat/avx1-loop-adapter` в `andrei-tolstov/Strata-V100` (`19bdc13c0ef7217561a440b6eee0fc5e68e1556f`)
-- [x] Скачать `ckpt_final.safetensors` и `ckpt_final.json` в `/opt/models/flash_next/looped-adapter/` на `192.168.50.38`
-- [x] Обновить `Dockerfile.strata-v100`, `docker-compose.strata-v100.yml`, `docker-compose.strata-qwen-q8.yml`, создать `docker-compose.strata-v100-loop.yml` (`8092`) и `docker-compose.strata-qwen-q8-loop.yml` (`8093`), добавить профили в `llama-swap/config.yaml` и сделать `flash-next-loop` (`IQ3_S`, `T=2`) профилем по умолчанию (`preload`, `PRIMARY_MODEL=flash-next-loop`)
-- [x] Собрать образ `strata-v100:cuda12.8-sm70-avx-vcpu` (`sm_70` + `AVX1`, `vision: cpu`) и пересоздать все 4 контейнера на `192.168.50.38`
-- [x] Провести верификацию через `http://192.168.50.38:8090/v1`:
-  - [x] `flash-next-loop` (`IQ3_S`, `T=2`, порт `8092`, default): короткий префилл (`63` ток, `6.11s`, `52.4 tok/s`), длинный префилл (`9068` ток `>= STRATA_PREFILL_STREAM_MIN=6144`, `11.58s`, `51.2 tok/s`, `200 OK`), multi-turn (`88` ток, `3.21s`, `62.2 tok/s`)
-  - [x] `flash-next-q8-loop` (`Q8_0`, `T=2`, порт `8093`): холодное переключение, `200 OK` (`148.81s`, `14.5 tok/s`, `4734` экспертов в VRAM / `23.02 GiB`), `/health` `200`
-  - [x] `flash-next` (`IQ3_S`, `T=1` регрессия, порт `8087`): переключение, `200 OK` (`63.68s`), `/health` `200`
-  - [x] Возврат на `flash-next-loop` по умолчанию (`45.61s`, `/health` `200`)
+- [x] Шаг 1: Остановить/удалить контейнеры `IQ3_S`, удалить файлы `IQ3_S` (сохранив `mmproj` для `flash-next-q8`) и запустить скачивание `Qwen4-35B-A3B Q8_0` (`58.5 GiB`) в `/opt/models/qwen4_35b_a3b`
+- [x] Шаг 2: Влить `jmnargi/Strata-V100` `v0.1.45.15` в `andrei-tolstov/Strata-V100` (`feat/avx1-loop-adapter`, коммит `2c7d120`) и запушить
+- [x] Шаг 3: Собрать оба образа `v0.1.45.15` (`strata-v100:cuda12.8-sm70-avx-vcpu` и `strata-v100:cuda12.8-sm70-avx-q4lite`) на `192.168.50.38`
+- [x] Шаг 4: Добавить `models/qwen4_35b_a3b/` в репозиторий (с `./config:/repo-config`, `STRATA_ROUTE_TAIL_SKIP=0`, RAM-only кэш `48 GiB`, `STRATA_QFUSE=1`, `STRATA_HC_V100=1`, `--short-read 200000`) и сделать `qwen4-35b-q8` основной моделью в `llama-swap/config.yaml`, `docker-compose.yml`, `.env.example`
+- [x] Шаг 5: Пересоздать `flash-next-q8*` и `qwen4-35b-q8`, перезапустить `deepseek-llama-swap`, прогнать smoke-тест `flash-next-q8-loop` на `v0.1.45.15` (пройден) и поставить автопереключение на `qwen4-35b-q8` после докачки весов
+- [x] Шаг 6: Зафиксировать и запушить изменения в репозиторий `local-llm`
+
+## Итог
+- Оба образа Strata `v0.1.45.15` (`flash_next` + `q4_lite`) собраны и проверены (`strata --version` -> `0.1.45.15`).
+- `flash-next-q8-loop` на `v0.1.45.15` прошёл smoke-тест через `llama-swap` (`draft_n_accepted: 18/23`, ответ `OK`) и временно обслуживает запросы до окончания загрузки весов Qwen4.
+- После завершения `download_qwen4_q8.sh` фоновый скрипт `/tmp/qwen4_autoswitch.sh` автоматически переключит `llama-swap` на `qwen4-35b-q8` и прогонит smoke-тест.
