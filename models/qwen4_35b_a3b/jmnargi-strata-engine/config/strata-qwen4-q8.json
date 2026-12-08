@@ -29,9 +29,9 @@
   "ram",
   "--vision",
   "--conversation-cache-mib",
-  "45056",
+  "102400",
   "--conversation-cache-slots",
-  "16",
+  "32",
   "--vram-reserve-mib",
   "1024"
  ],
@@ -55,14 +55,15 @@
   "model": "/models/qwen4-35b-a3b-q8-flashnext-layout.gguf",
   "gpu": false,
   "max_tokens": 1024,
-  "threads": 11
+  "threads": 12
  },
  "env": {
   "STRATA_ROUTE_TAIL_SKIP": "0",
   "STRATA_NO_ARENA_THP": "1",
   "STRATA_HC_V100": "1",
   "STRATA_HC_V100_FUSED": "0",
-  "STRATA_QFUSE": "0"
+  "STRATA_QFUSE": "0",
+  "STRATA_NUMA_POLICY": "isolate"
  },
  "sampling": {
   "temperature": 1.0,

@@ -3,8 +3,11 @@ services:
     image: ${IMAGE_NAME:-strata-v100:cuda12.8-sm70-avx-vcpu}
     container_name: ${CONTAINER_NAME:-flash-next-q8-strata-llama-server}
     restart: unless-stopped
-    entrypoint: ["/usr/local/bin/entrypoint-ephemeral-cache.sh"]
-    cpuset: "${STRATA_CPUSET:-1-11}"
+    entrypoint: ["/usr/local/bin/entrypoint-numa-bind.sh"]
+    cpuset: "${STRATA_CPUSET:-0-11}"
+    mem_limit: "${STRATA_MEM_LIMIT:-182g}"
+    cap_add:
+      - SYS_NICE
     ipc: host
     shm_size: "16gb"
     ulimits:
@@ -56,11 +59,13 @@ services:
       - STRATA_LOOP_ADAPTER=${STRATA_LOOP_ADAPTER:-}
       - STRATA_LOOP_PASSES=${STRATA_LOOP_PASSES:-}
       - STRATA_LOOP_CD_OMEGA=${STRATA_LOOP_CD_OMEGA:-}
-      - STRATA_RESIDENT_HEADROOM_GIB=${STRATA_RESIDENT_HEADROOM_GIB:-10}
+      - STRATA_RESIDENT_HEADROOM_GIB=${STRATA_RESIDENT_HEADROOM_GIB:-6}
+      - STRATA_NUMA_POLICY=${STRATA_NUMA_POLICY:-isolate}
+      - NUMA_NODE=${NUMA_NODE:-0}
       - CONFIG=${CONFIG:-/repo-config/strata-qwen-q8.json}
       - REINSTALL=${REINSTALL:-0}
     volumes:
-      - "./entrypoint-ephemeral-cache.sh:/usr/local/bin/entrypoint-ephemeral-cache.sh:ro"
+      - "./entrypoint-numa-bind.sh:/usr/local/bin/entrypoint-numa-bind.sh:ro"
       - "./config:/repo-config"
       - "${STRATA_MODELS_DIR:-/opt/models/flash_next/qwen-q8}:/models"
       - "/opt/models/flash_next/gguf/mmproj-Qwen3.8-Flash-Next-BF16.gguf:/models/mmproj-Qwen3.8-Flash-Next-BF16.gguf:ro"

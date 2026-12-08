@@ -7,7 +7,11 @@ services:
     image: ${IMAGE_NAME:-strata-v100:cuda12.8-sm70-avx-q4lite}
     container_name: ${CONTAINER_NAME:-qwen4-35b-q8-strata-llama-server}
     restart: unless-stopped
-    cpuset: "${STRATA_CPUSET:-1-11}"
+    entrypoint: ["/usr/local/bin/entrypoint-numa-bind.sh"]
+    cpuset: "${STRATA_CPUSET:-0-11}"
+    mem_limit: "${STRATA_MEM_LIMIT:-182g}"
+    cap_add:
+      - SYS_NICE
     ipc: host
     shm_size: "16gb"
     ulimits:
@@ -36,10 +40,13 @@ services:
       - STRATA_QFUSE=${STRATA_QFUSE:-0}
       # По умолчанию на CUDA в Strata включён tail skip (=7), что искажает маршрутизацию; всегда держать 0.
       - STRATA_ROUTE_TAIL_SKIP=${STRATA_ROUTE_TAIL_SKIP:-0}
+      - STRATA_NUMA_POLICY=${STRATA_NUMA_POLICY:-isolate}
+      - NUMA_NODE=${NUMA_NODE:-0}
       # Приоритетно используется конфиг из репозитория (./config -> /repo-config).
       - CONFIG=${CONFIG:-/repo-config/strata-qwen4-q8.json}
       - REINSTALL=${REINSTALL:-0}
     volumes:
+      - "./entrypoint-numa-bind.sh:/usr/local/bin/entrypoint-numa-bind.sh:ro"
       # Конфиги движка из репозитория (источник правды; без :ro т.к. setup.py делает touch() для mtime)
       - "./config:/repo-config"
       # Веса Qwen4-35B-A3B Q8_0 (q4_lite layout, pack, PLE shard 2, expert-profile.bin)

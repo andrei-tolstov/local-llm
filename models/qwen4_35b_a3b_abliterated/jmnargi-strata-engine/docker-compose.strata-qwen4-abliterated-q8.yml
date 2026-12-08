@@ -1,0 +1,68 @@
+services:
+  # Движок Strata (jmnargi/Strata-V100, геометрия q4_lite) для Qwen4-35B-A3B Abliterated (SC117 UD-Q8_K_XL)
+  # на одной Tesla V100 32GB + Xeon E5-2696 v2 (AVX1+F16C, без AVX2).
+  # Настройки аналогичны qwen4-35b-q8: RAM-only кэш диалогов (~45 GiB RAM),
+  # --ple-io ram, STRATA_ROUTE_TAIL_SKIP=0, STRATA_QFUSE=0, конфиг из репозитория (./config:/repo-config).
+  qwen4-35b-abliterated-q8-strata:
+    image: ${IMAGE_NAME:-strata-v100:cuda12.8-sm70-avx-q4lite}
+    container_name: ${CONTAINER_NAME:-qwen4-35b-abliterated-q8-strata-llama-server}
+    restart: unless-stopped
+    entrypoint: ["/usr/local/bin/entrypoint-numa-bind.sh"]
+    cpuset: "${STRATA_CPUSET:-0-11}"
+    mem_limit: "${STRATA_MEM_LIMIT:-182g}"
+    cap_add:
+      - SYS_NICE
+    ipc: host
+    shm_size: "16gb"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      core:
+        soft: 0
+        hard: 0
+    ports:
+      - "${HOST_BIND_IP:-0.0.0.0}:${STRATA_PORT:-8095}:8080"
+    environment:
+      - TZ=${TZ:-Europe/Moscow}
+      - GPU=${STRATA_GPU_INDEX:-0}
+      - HOST=0.0.0.0
+      - PORT=8080
+      - API_KEY=${STRATA_API_KEY:-}
+      - STRATA_ALLOW_NO_AUTH=${STRATA_ALLOW_NO_AUTH:-1}
+      - STRATA_ARENA_LOCK=${STRATA_ARENA_LOCK:-0}
+      - STRATA_WATCHDOG_S=${STRATA_WATCHDOG_S:-1200}
+      # Профиль V100 для q4_lite (Strata v0.1.45.15)
+      - STRATA_NO_ARENA_THP=${STRATA_NO_ARENA_THP:-1}
+      - STRATA_HC_V100=${STRATA_HC_V100:-1}
+      - STRATA_HC_V100_FUSED=${STRATA_HC_V100_FUSED:-0}
+      # STRATA_QFUSE=1 ломает генерацию на Q8_0 (повторы/заикание токенов в q4_lite); держать 0.
+      - STRATA_QFUSE=${STRATA_QFUSE:-0}
+      # По умолчанию на CUDA в Strata включён tail skip (=7), что искажает маршрутизацию; всегда держать 0.
+      - STRATA_ROUTE_TAIL_SKIP=${STRATA_ROUTE_TAIL_SKIP:-0}
+      - STRATA_NUMA_POLICY=${STRATA_NUMA_POLICY:-isolate}
+      - NUMA_NODE=${NUMA_NODE:-0}
+      # Приоритетно используется конфиг из репозитория (./config -> /repo-config).
+      - CONFIG=${CONFIG:-/repo-config/strata-qwen4-abliterated-q8.json}
+      - REINSTALL=${REINSTALL:-0}
+    volumes:
+      - "./entrypoint-numa-bind.sh:/usr/local/bin/entrypoint-numa-bind.sh:ro"
+      # Конфиги движка из репозитория (источник правды; без :ro т.к. setup.py делает touch() для mtime)
+      - "./config:/repo-config"
+      # Веса Qwen4-35B-A3B Abliterated UD-Q8_K_XL (q4_lite layout, pack, PLE shard 2, expert-profile.bin)
+      - "${STRATA_MODELS_DIR:-/opt/models/qwen4_35b_a3b_abliterated_ud_q8}:/models"
+      # Общий каталог данных Strata
+      - "${STRATA_DATA_DIR:-/opt/models/flash_next/strata}:/data"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: [ "${TARGET_GPU_UUID:-GPU-733ae7cc-c1bf-3352-42d5-ba2762470325}" ]
+              capabilities: [ gpu ]
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fs http://localhost:8080/health || exit 1" ]
+      interval: 30s
+      timeout: 5s
+      retries: 20
+      start_period: 600s

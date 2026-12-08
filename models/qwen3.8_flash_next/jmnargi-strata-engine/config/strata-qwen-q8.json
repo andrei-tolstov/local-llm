@@ -29,18 +29,14 @@
   "--kv",
   "int8",
   "--ple-io",
-  "mmap",
+  "ram",
   "--kv-resident",
   "32768",
   "--vision",
   "--conversation-cache-mib",
-  "4096",
+  "8192",
   "--conversation-cache-slots",
-  "4",
-  "--conversation-cache-disk",
-  "/data/conv-cache-q8",
-  "--conversation-cache-disk-gib",
-  "12",
+  "8",
   "--vram-reserve-mib",
   "1024"
  ],
@@ -58,7 +54,8 @@
   "STRATA_MMQ_KQ": "1",
   "STRATA_HC_Q8": "1",
   "STRATA_ROUTE_TAIL_SKIP": "0",
-  "STRATA_RESIDENT_HEADROOM_GIB": "10"
+  "STRATA_RESIDENT_HEADROOM_GIB": "6",
+  "STRATA_NUMA_POLICY": "isolate"
  },
  "gpu": 0,
  "gpus_asked": true,
@@ -70,6 +67,6 @@
   "model": "/models/qwen-q8-dense.gguf",
   "gpu": false,
   "max_tokens": 1024,
-  "threads": 11
+  "threads": 12
  }
 }

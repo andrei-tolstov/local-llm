@@ -8,6 +8,7 @@ services:
       dockerfile: Dockerfile
     container_name: deepseek-llama-swap
     restart: unless-stopped
+    cpuset: "${OS_CPUSET:-12-23}"
     ports:
       - "${HOST_BIND_IP:-0.0.0.0}:${LLAMA_SWAP_PORT:-8090}:8080"
     environment:
@@ -37,6 +38,7 @@ services:
       dockerfile: Dockerfile
     container_name: deepseek-backup
     restart: unless-stopped
+    cpuset: "${OS_CPUSET:-12-23}"
     environment:
       - TZ=${TZ:-Europe/Moscow}
       - RCLONE_CONFIG=/config/rclone/rclone.conf

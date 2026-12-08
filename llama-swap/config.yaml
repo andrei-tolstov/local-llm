@@ -52,7 +52,7 @@ models:
       context: 524288
 
   flash-next-q8:
-    name: "Qwen3.8 Flash Next MoE 125B (Q8_0 Strata V100 + Disk PLE + CPU Vision)"
+    name: "Qwen3.8 Flash Next MoE 125B (Q8_0 Strata V100 + RAM PLE + CPU Vision)"
     proxy: "http://192.168.50.38:8089"
     cmd: >
       sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server qwen4-35b-abliterated-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a flash-next-q8-strata-llama-server"
@@ -71,7 +71,7 @@ models:
       context: 200000
 
   flash-next-q8-loop:
-    name: "Qwen3.8 Flash Next MoE 125B (Q8_0 + Looped T=2 Strata V100 + Disk PLE + CPU Vision)"
+    name: "Qwen3.8 Flash Next MoE 125B (Q8_0 + Looped T=2 Strata V100 + RAM PLE + CPU Vision)"
     proxy: "http://192.168.50.38:8093"
     cmd: >
       sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server qwen4-35b-abliterated-q8-strata-llama-server flash-next-q8-strata-llama-server 2>/dev/null || true; exec docker start -a flash-next-q8-loop-strata-llama-server"
