@@ -19,7 +19,7 @@
 ARG CUDA_VERSION=12.8.0
 ARG UBUNTU_VERSION=24.04
 ARG STRATA_REPO=https://github.com/andrei-tolstov/Strata-V100.git
-ARG STRATA_REF=feat/avx1-loop-adapter
+ARG STRATA_REF=main
 
 # ---------- builder: движок strata и, опционально, strata-vision ----------
 FROM nvidia/cuda:${CUDA_VERSION}-devel-ubuntu${UBUNTU_VERSION} AS builder

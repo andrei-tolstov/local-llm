@@ -27,6 +27,7 @@
   "32768",
   "--ple-io",
   "ram",
+  "--vision",
   "--conversation-cache-mib",
   "45056",
   "--conversation-cache-slots",
@@ -48,6 +49,14 @@
  "gpus_asked": true,
  "host": "0.0.0.0",
  "parallel": 1,
+ "vision": {
+  "exe": "/opt/strata/engine-cuda12/strata-vision",
+  "mmproj": "/models/mmproj-BF16.gguf",
+  "model": "/models/qwen4-35b-a3b-q8-flashnext-layout.gguf",
+  "gpu": false,
+  "max_tokens": 1024,
+  "threads": 11
+ },
  "env": {
   "STRATA_ROUTE_TAIL_SKIP": "0",
   "STRATA_NO_ARENA_THP": "1",

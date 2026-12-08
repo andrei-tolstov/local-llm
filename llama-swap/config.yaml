@@ -11,10 +11,10 @@ hooks:
 
 models:
   qwen4-35b-q8:
-    name: "Qwen4 35B-A3B (Q8_0 Strata V100 q4_lite + RAM PLE)"
+    name: "Qwen4 35B-A3B (Q8_0 Strata V100 q4_lite + RAM PLE + CPU Vision)"
     proxy: "http://192.168.50.38:8094"
     cmd: >
-      sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-llama-server flash-next-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a qwen4-35b-q8-strata-llama-server"
+      sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-llama-server flash-next-q8-strata-llama-server flash-next-q8-loop-strata-llama-server qwen4-35b-abliterated-q8-strata-llama-server 2>/dev/null || true; exec docker start -a qwen4-35b-q8-strata-llama-server"
     cmdStop: "docker stop -t 60 qwen4-35b-q8-strata-llama-server 2>/dev/null || true"
     checkEndpoint: "/health"
     useModelName: "qwen4-35b-a3b-q8"
@@ -25,6 +25,27 @@ models:
       - "qwen4-35b-a3b"
       - "qwen4-35b-a3b-q8"
     capabilities:
+      in: ["text", "image"]
+      out: ["text"]
+      tools: true
+      context: 524288
+
+  qwen4-35b-abliterated-q8:
+    name: "Qwen4 35B-A3B Abliterated (SC117 UD-Q8_K_XL Strata V100 q4_lite + RAM PLE)"
+    proxy: "http://192.168.50.38:8095"
+    cmd: >
+      sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server flash-next-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a qwen4-35b-abliterated-q8-strata-llama-server"
+    cmdStop: "docker stop -t 60 qwen4-35b-abliterated-q8-strata-llama-server 2>/dev/null || true"
+    checkEndpoint: "/health"
+    useModelName: "qwen4-35b-a3b-abliterated-q8"
+    ttl: 0
+    aliases:
+      - "qwen4-abliterated"
+      - "qwen4-35b-abliterated"
+      - "qwen4-35b-a3b-abliterated"
+      - "qwen4-35b-a3b-abliterated-q8"
+      - "qwen4-uncensored"
+    capabilities:
       in: ["text"]
       out: ["text"]
       tools: true
@@ -34,7 +55,7 @@ models:
     name: "Qwen3.8 Flash Next MoE 125B (Q8_0 Strata V100 + Disk PLE + CPU Vision)"
     proxy: "http://192.168.50.38:8089"
     cmd: >
-      sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a flash-next-q8-strata-llama-server"
+      sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server qwen4-35b-abliterated-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a flash-next-q8-strata-llama-server"
     cmdStop: "docker stop -t 60 flash-next-q8-strata-llama-server 2>/dev/null || true"
     checkEndpoint: "/health"
     useModelName: "qwen3.8-flash-next-q8"
@@ -53,7 +74,7 @@ models:
     name: "Qwen3.8 Flash Next MoE 125B (Q8_0 + Looped T=2 Strata V100 + Disk PLE + CPU Vision)"
     proxy: "http://192.168.50.38:8093"
     cmd: >
-      sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server flash-next-q8-strata-llama-server 2>/dev/null || true; exec docker start -a flash-next-q8-loop-strata-llama-server"
+      sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server qwen4-35b-abliterated-q8-strata-llama-server flash-next-q8-strata-llama-server 2>/dev/null || true; exec docker start -a flash-next-q8-loop-strata-llama-server"
     cmdStop: "docker stop -t 60 flash-next-q8-loop-strata-llama-server 2>/dev/null || true"
     checkEndpoint: "/health"
     useModelName: "qwen3.8-flash-next-q8"
@@ -72,7 +93,7 @@ models:
     name: "FLUX.1 Dev Fluxed Up"
     proxy: "http://192.168.50.38:8085"
     cmd: >
-      sh -c "docker stop juggernaut-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server flash-next-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a fluxed-up-sd-server"
+      sh -c "docker stop juggernaut-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server qwen4-35b-abliterated-q8-strata-llama-server flash-next-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a fluxed-up-sd-server"
     cmdStop: "docker stop -t 5 fluxed-up-sd-server 2>/dev/null || true"
     checkEndpoint: "/"
     useModelName: "fluxed-up"
@@ -88,7 +109,7 @@ models:
     name: "Juggernaut XL v9 RunDiffusionPhoto v2"
     proxy: "http://192.168.50.38:8086"
     cmd: >
-      sh -c "docker stop fluxed-up-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server flash-next-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a juggernaut-sd-server"
+      sh -c "docker stop fluxed-up-sd-server qwen-image-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server qwen4-35b-abliterated-q8-strata-llama-server flash-next-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a juggernaut-sd-server"
     cmdStop: "docker stop -t 5 juggernaut-sd-server 2>/dev/null || true"
     checkEndpoint: "/"
     useModelName: "juggernaut-xl"
@@ -104,7 +125,7 @@ models:
     name: "Qwen-Image 2.1 Turbo Uncensored (Q8_0)"
     proxy: "http://192.168.50.38:8088"
     cmd: >
-      sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server flash-next-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a qwen-image-sd-server"
+      sh -c "docker stop fluxed-up-sd-server juggernaut-sd-server flash-next-llama-server qwen4-35b-q8-strata-llama-server qwen4-35b-abliterated-q8-strata-llama-server flash-next-q8-strata-llama-server flash-next-q8-loop-strata-llama-server 2>/dev/null || true; exec docker start -a qwen-image-sd-server"
     cmdStop: "docker stop -t 5 qwen-image-sd-server 2>/dev/null || true"
     checkEndpoint: "/"
     useModelName: "qwen-image"
