@@ -41,6 +41,8 @@ services:
       # По умолчанию на CUDA в Strata включён tail skip (=7), что искажает маршрутизацию; всегда держать 0.
       - STRATA_ROUTE_TAIL_SKIP=${STRATA_ROUTE_TAIL_SKIP:-0}
       - STRATA_NUMA_POLICY=${STRATA_NUMA_POLICY:-mirror}
+      - STRATA_PREFILL_CPU_SHARE=${STRATA_PREFILL_CPU_SHARE:-auto}
+      - STRATA_PREFILL_CPU_SHARE_MAX=${STRATA_PREFILL_CPU_SHARE_MAX:-4096}
       - NUMA_NODE=${NUMA_NODE:-0}
       - NUMA_POLICY=${NUMA_POLICY:-preferred}
       # Приоритетно используется конфиг из репозитория (./config -> /repo-config).

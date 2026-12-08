@@ -15,6 +15,8 @@
   "/models/expert-profile.bin",
   "--expert-cache",
   "auto",
+  "--pool-workers",
+  "21",
   "--prefill",
   "auto:32768",
   "--spec",
@@ -54,7 +56,9 @@
   "STRATA_HC_V100": "1",
   "STRATA_HC_V100_FUSED": "0",
   "STRATA_QFUSE": "0",
-  "STRATA_NUMA_POLICY": "mirror"
+  "STRATA_NUMA_POLICY": "mirror",
+  "STRATA_PREFILL_CPU_SHARE": "auto",
+  "STRATA_PREFILL_CPU_SHARE_MAX": "4096"
  },
  "sampling": {
   "temperature": 1.0,
