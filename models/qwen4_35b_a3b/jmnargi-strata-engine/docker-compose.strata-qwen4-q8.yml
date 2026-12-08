@@ -8,8 +8,8 @@ services:
     container_name: ${CONTAINER_NAME:-qwen4-35b-q8-strata-llama-server}
     restart: unless-stopped
     entrypoint: ["/usr/local/bin/entrypoint-numa-bind.sh"]
-    cpuset: "${STRATA_CPUSET:-0-11}"
-    mem_limit: "${STRATA_MEM_LIMIT:-182g}"
+    cpuset: "${STRATA_CPUSET:-1-11,13-23}"
+    mem_limit: "${STRATA_MEM_LIMIT:-230g}"
     cap_add:
       - SYS_NICE
     ipc: host
@@ -40,8 +40,9 @@ services:
       - STRATA_QFUSE=${STRATA_QFUSE:-0}
       # По умолчанию на CUDA в Strata включён tail skip (=7), что искажает маршрутизацию; всегда держать 0.
       - STRATA_ROUTE_TAIL_SKIP=${STRATA_ROUTE_TAIL_SKIP:-0}
-      - STRATA_NUMA_POLICY=${STRATA_NUMA_POLICY:-isolate}
+      - STRATA_NUMA_POLICY=${STRATA_NUMA_POLICY:-mirror}
       - NUMA_NODE=${NUMA_NODE:-0}
+      - NUMA_POLICY=${NUMA_POLICY:-preferred}
       # Приоритетно используется конфиг из репозитория (./config -> /repo-config).
       - CONFIG=${CONFIG:-/repo-config/strata-qwen4-q8.json}
       - REINSTALL=${REINSTALL:-0}
