@@ -391,3 +391,12 @@
 - **Симптом**: модель заикается, дублирует куски фраз и теги (`"OK</think>OK</think>OK"`, `"The user asks \"The user asks..."`), на длинных промптах уходит в бесконечный поток битых токенов до `max_tokens`/отмены.
 - **Причина**: `STRATA_QFUSE=1` (fused q8_1 producer-consumer из `q4_opt`) корректно тестировался автором на `UD-Q4_K_S`, но на весах `Q8_0` (`type 8`) портит активации/логиты. При этом `STRATA_SM70_PERF=1`, `STRATA_HC_V100=1` и `--kv int8` работают чисто (`~75 tok/s`).
 - **Правило**: для `Qwen4-35B-A3B Q8_0` (`q4_lite`) всегда держать `STRATA_QFUSE=0` в `strata-qwen4-q8.json` и `docker-compose.strata-qwen4-q8.yml`; при первом запуске любой новой квантизации/геометрии обязательно проверять фактический текст ответа (а не только HTTP 200 / `finish_reason`).
+
+## 2026-12-09: `Strata-V100` (`Qwen3.8-Flash-Next` q8/q8-loop) — OOM в NUMA node0
+- **Симптом**: 4 kill'а процессом `strata` по «Memory cgroup out of memory» (`/var/log/hw-error-monitor/summary.log`, 09.12 10:48–11:15): три с `anon-rss ≈ 121.7 GB` (упор в `mem_limit: 123g`) и один с `shmem-rss ≈ 120 GB`.
+- **Причины**:
+  1. `--expert-cache auto` без капа → движок page-lock'ит «resident RAM mode: 115.05 GiB of experts in RAM» + накладные расходы > лимита cgroup.
+  2. `ipc: host` в compose → контейнер пишет в хостовский `/dev/shm` (tmpfs 126G) **без ограничения**, страницы tmpfs charge'ятся в memcg контейнера; `shm_size` при `ipc: host` игнорируется.
+- **Ограничение NUMA**: хост 2×126 GiB; qwen3.8 привязан `MPOL_BIND node0` + `cpuset 0-11` → вся память только с node0 (125.9 GiB). **Лимит cgroup выше ~123g поднимать нельзя** — аллоцировать с node0 не из чего. Лечится снижением потребления, а не повышением лимита.
+- **Правило**: для q8/q8-loop держать `--expert-cache auto:<N>` с явным капом (сейчас `auto:8192`), убирать `ipc: host` (приватный IPC + действующий `shm_size`), `STRATA_RESIDENT_HEADROOM_GIB ≥ 6`. Если после капа скорость тяжёлых промптов просела — поднимать кап (8192 → 12288) правкой `config/strata-qwen-q8.json`.
+- **Эксплуатация**: в каталоге развёртывания `/opt/.../jmnargi-strata-engine` лежит авто-подхватываемый compose'ом `.env` с IQ3_S-настройками (`CONTAINER_NAME=flash-next-strata-llama-server`, `STRATA_PORT=8087`) — для q8/q8-loop запускать с `--env-file /tmp/empty.env` (или явным нужным env), иначе compose подставит чужое имя/порт и модель упадёт на `strata-iq3_s.json` с отсутствующими GGUF. llama-swap переименовывает контейнеры при переключении (`docker start -a`), поэтому «пропавший» контейнер — это просто переименованный, а не удалённый.
