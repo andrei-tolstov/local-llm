@@ -8,8 +8,7 @@ services:
     mem_limit: "${STRATA_MEM_LIMIT:-123g}"
     cap_add:
       - SYS_NICE
-    ipc: host
-    shm_size: "16gb"
+    shm_size: "24gb"
     ulimits:
       memlock:
         soft: -1
@@ -59,7 +58,7 @@ services:
       - STRATA_LOOP_ADAPTER=${STRATA_LOOP_ADAPTER:-}
       - STRATA_LOOP_PASSES=${STRATA_LOOP_PASSES:-}
       - STRATA_LOOP_CD_OMEGA=${STRATA_LOOP_CD_OMEGA:-}
-      - STRATA_RESIDENT_HEADROOM_GIB=${STRATA_RESIDENT_HEADROOM_GIB:-2}
+      - STRATA_RESIDENT_HEADROOM_GIB=${STRATA_RESIDENT_HEADROOM_GIB:-6}
       - STRATA_NUMA_POLICY=${STRATA_NUMA_POLICY:-isolate}
       - NUMA_NODE=${NUMA_NODE:-0}
       - CONFIG=${CONFIG:-/repo-config/strata-qwen-q8.json}

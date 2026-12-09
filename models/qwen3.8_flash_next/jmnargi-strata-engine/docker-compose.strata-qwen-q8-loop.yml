@@ -9,8 +9,7 @@ services:
     mem_limit: "${STRATA_MEM_LIMIT:-123g}"
     cap_add:
       - SYS_NICE
-    ipc: host
-    shm_size: "16gb"
+    shm_size: "24gb"
     ulimits:
       memlock:
         soft: -1
@@ -56,7 +55,7 @@ services:
       - STRATA_POOL_DEP=${STRATA_POOL_DEP:-1}
       # По умолчанию на CUDA в Strata включён tail skip (=7), что искажает маршрутизацию; всегда держать 0.
       - STRATA_ROUTE_TAIL_SKIP=${STRATA_ROUTE_TAIL_SKIP:-0}
-      - STRATA_RESIDENT_HEADROOM_GIB=${STRATA_RESIDENT_HEADROOM_GIB:-2}
+      - STRATA_RESIDENT_HEADROOM_GIB=${STRATA_RESIDENT_HEADROOM_GIB:-6}
       - STRATA_NUMA_POLICY=${STRATA_NUMA_POLICY:-isolate}
       - NUMA_NODE=${NUMA_NODE:-0}
       # Looped Qwen3.8-Flash-Next рекуррентный адаптер (T=2, слои 16..31)

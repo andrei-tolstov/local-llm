@@ -14,7 +14,7 @@
   "--expert-profile",
   "/opt/strata/data/expert-profile.bin",
   "--expert-cache",
-  "auto",
+  "auto:8192",
   "--resident-experts",
   "--prefill",
   "auto:32768",
@@ -54,7 +54,7 @@
   "STRATA_MMQ_KQ": "1",
   "STRATA_HC_Q8": "1",
   "STRATA_ROUTE_TAIL_SKIP": "0",
-  "STRATA_RESIDENT_HEADROOM_GIB": "2",
+  "STRATA_RESIDENT_HEADROOM_GIB": "6",
   "STRATA_NUMA_POLICY": "isolate"
  },
  "gpu": 0,
